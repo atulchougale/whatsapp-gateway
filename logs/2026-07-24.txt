@@ -1,0 +1,43 @@
+[2026-07-24T21:41:47.745Z] [INFO] Logger Initialized.
+[2026-07-24T21:41:47.749Z] [INFO] ======================================
+[2026-07-24T21:41:47.751Z] [INFO] Server Running : http://localhost:3000
+[2026-07-24T21:41:47.750Z] [INFO] WhatsApp Gateway Started
+[2026-07-24T21:41:47.752Z] [INFO] ======================================
+[2026-07-24T21:41:49.624Z] [INFO] ================================
+[2026-07-24T21:41:49.625Z] [INFO] ================================
+[2026-07-24T21:41:49.624Z] [INFO] WhatsApp Connected Successfully
+[2026-07-24T21:42:04.570Z] [INFO] Send message request received for 918308038343
+[2026-07-24T21:42:04.571Z] [INFO] Sending WhatsApp message to 918308038343
+[2026-07-24T21:42:05.515Z] [INFO] Message sent successfully to 918308038343
+[2026-07-24T21:42:05.516Z] [INFO] Send message request completed successfully for 918308038343
+[2026-07-24T21:50:47.610Z] [WARN] ================================
+[2026-07-24T21:50:47.611Z] [WARN] WhatsApp Disconnected
+[2026-07-24T21:50:47.613Z] [WARN] ================================
+[2026-07-24T21:50:47.612Z] [WARN] Status Code : 428
+[2026-07-24T21:50:47.614Z] [INFO] Reconnect Attempt 1 of 10. Retrying in 3 seconds.
+[2026-07-24T21:51:21.867Z] [WARN] ================================
+[2026-07-24T21:51:21.869Z] [WARN] WhatsApp Disconnected
+[2026-07-24T21:51:21.870Z] [WARN] Status Code : 408
+[2026-07-24T21:51:21.871Z] [WARN] ================================
+[2026-07-24T21:51:21.872Z] [INFO] Reconnect Attempt 2 of 10. Retrying in 3 seconds.
+[2026-07-24T21:51:29.720Z] [INFO] ================================
+[2026-07-24T21:51:29.721Z] [INFO] WhatsApp Connected Successfully
+[2026-07-24T21:51:29.722Z] [INFO] ================================
+[2026-07-24T21:53:26.281Z] [WARN] ================================
+[2026-07-24T21:53:26.282Z] [WARN] WhatsApp Disconnected
+[2026-07-24T21:53:26.283Z] [WARN] Status Code : 428
+[2026-07-24T21:53:26.284Z] [WARN] ================================
+[2026-07-24T21:53:26.285Z] [INFO] Reconnect Attempt 1 of 10. Retrying in 3 seconds.
+[2026-07-24T21:53:44.872Z] [INFO] ================================
+[2026-07-24T21:53:44.873Z] [INFO] WhatsApp Connected Successfully
+[2026-07-24T21:53:44.879Z] [INFO] ================================
+[2026-07-24T22:28:36.137Z] [WARN] ================================
+[2026-07-24T22:28:36.142Z] [WARN] WhatsApp Disconnected
+[2026-07-24T22:28:36.152Z] [WARN] ================================
+[2026-07-24T22:28:36.158Z] [INFO] Reconnect Attempt 1 of 10. Retrying in 3 seconds.
+[2026-07-24T22:28:36.148Z] [WARN] Status Code : 428
+[2026-07-24T22:28:39.317Z] [WARN] ================================
+[2026-07-24T22:28:39.318Z] [WARN] WhatsApp Disconnected
+[2026-07-24T22:28:39.319Z] [WARN] Status Code : 408
+[2026-07-24T22:28:39.320Z] [WARN] ================================
+[2026-07-24T22:28:39.320Z] [INFO] Reconnect Attempt 2 of 10. Retrying in 3 seconds.
