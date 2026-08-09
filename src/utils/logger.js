@@ -3,39 +3,63 @@ require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
 
-const LOG_DIRECTORY = path.join(__dirname, "../../logs");
-
-const LOG_LEVEL =
-    (process.env.LOG_LEVEL || "INFO").toUpperCase();
-
-const LOG_RETENTION_DAYS =
-    parseInt(process.env.LOG_RETENTION_DAYS || "30", 10);
+const LOG_DIRECTORY =
+    path.join(__dirname, "../../logs");
 
 const LEVELS = {
+
     INFO: 1,
     WARN: 2,
     ERROR: 3
+
 };
 
-/**
- * Create Logs Directory
- */
+const LOG_LEVEL = LEVELS[
+    (process.env.LOG_LEVEL || "INFO").toUpperCase()
+]
+
+    ? (process.env.LOG_LEVEL || "INFO").toUpperCase()
+
+    : "INFO";
+
+const LOG_RETENTION_DAYS =
+    parseInt(
+        process.env.LOG_RETENTION_DAYS || "30",
+        10
+    );
+
+/*
+|--------------------------------------------------------------------------
+| Create Logs Directory
+|--------------------------------------------------------------------------
+*/
+
 function ensureLogDirectory() {
 
     try {
 
         if (!fs.existsSync(LOG_DIRECTORY)) {
 
-            fs.mkdirSync(LOG_DIRECTORY, {
-                recursive: true
-            });
+            fs.mkdirSync(
+
+                LOG_DIRECTORY,
+
+                {
+
+                    recursive: true
+
+                }
+
+            );
 
         }
 
     }
     catch (error) {
 
-        console.error("[LOGGER ERROR] Unable to create log directory.");
+        console.error(
+            "[LOGGER ERROR] Unable to create log directory."
+        );
 
         console.error(error);
 
@@ -43,23 +67,31 @@ function ensureLogDirectory() {
 
 }
 
-/**
- * Delete Old Log Files
- */
+/*
+|--------------------------------------------------------------------------
+| Cleanup Old Logs
+|--------------------------------------------------------------------------
+*/
+
 function cleanupOldLogs() {
 
     try {
 
         ensureLogDirectory();
 
-        const files = fs.readdirSync(LOG_DIRECTORY);
+        const files =
+            fs.readdirSync(LOG_DIRECTORY);
 
-        const currentTime = Date.now();
+        const currentTime =
+            Date.now();
 
         files.forEach(file => {
 
-            if (!file.endsWith(".txt"))
+            if (!file.endsWith(".txt")) {
+
                 return;
+
+            }
 
             const filePath =
                 path.join(LOG_DIRECTORY, file);
@@ -68,12 +100,22 @@ function cleanupOldLogs() {
                 fs.statSync(filePath);
 
             const ageInDays =
-                (currentTime - stats.mtimeMs) /
-                (1000 * 60 * 60 * 24);
 
-            if (ageInDays > LOG_RETENTION_DAYS) {
+                (currentTime - stats.mtimeMs)
 
-                fs.unlink(filePath, err => {
+                / (1000 * 60 * 60 * 24);
+
+            if (ageInDays <= LOG_RETENTION_DAYS) {
+
+                return;
+
+            }
+
+            fs.unlink(
+
+                filePath,
+
+                err => {
 
                     if (err) {
 
@@ -83,25 +125,26 @@ function cleanupOldLogs() {
 
                         console.error(err);
 
-                    }
-                    else {
-
-                        console.log(
-                            `[LOGGER] Deleted old log file : ${file}`
-                        );
+                        return;
 
                     }
 
-                });
+                    console.log(
+                        `[LOGGER] Deleted old log file : ${file}`
+                    );
 
-            }
+                }
+
+            );
 
         });
 
     }
     catch (error) {
 
-        console.error("[LOGGER ERROR] Log cleanup failed.");
+        console.error(
+            "[LOGGER ERROR] Log cleanup failed."
+        );
 
         console.error(error);
 
@@ -109,62 +152,93 @@ function cleanupOldLogs() {
 
 }
 
-/**
- * Current Timestamp
- */
+/*
+|--------------------------------------------------------------------------
+| Timestamp
+|--------------------------------------------------------------------------
+*/
+
 function getTimestamp() {
 
     return new Date().toISOString();
 
 }
 
-/**
- * Today's Log File
- */
+/*
+|--------------------------------------------------------------------------
+| Today's Log File
+|--------------------------------------------------------------------------
+*/
+
 function getLogFilePath() {
 
     const today =
-        new Date().toISOString().split("T")[0];
+        new Date()
+            .toISOString()
+            .split("T")[0];
 
     return path.join(
+
         LOG_DIRECTORY,
+
         `${today}.txt`
+
     );
 
 }
 
-/**
- * Check Log Level
- */
+/*
+|--------------------------------------------------------------------------
+| Log Level Check
+|--------------------------------------------------------------------------
+*/
+
 function shouldLog(level) {
 
     return LEVELS[level] >= LEVELS[LOG_LEVEL];
 
 }
 
-/**
- * Write Log File
- */
-function writeLog(level, message, error = null) {
+/*
+|--------------------------------------------------------------------------
+| Write Log
+|--------------------------------------------------------------------------
+*/
 
-    if (!shouldLog(level))
+function writeLog(
+
+    level,
+
+    message,
+
+    err = null
+
+) {
+
+    if (!shouldLog(level)) {
+
         return;
+
+    }
 
     ensureLogDirectory();
 
     let logMessage =
+
         `[${getTimestamp()}] [${level}] ${message}`;
 
-    if (error) {
+    if (err) {
 
-        if (error.stack) {
+        logMessage += "\n";
 
-            logMessage += `\n${error.stack}`;
+        if (err.stack) {
+
+            logMessage += err.stack;
 
         }
         else {
 
-            logMessage += `\n${error}`;
+            logMessage += err.toString();
 
         }
 
@@ -178,17 +252,21 @@ function writeLog(level, message, error = null) {
 
         logMessage,
 
-        "utf8",
+        {
 
-        err => {
+            encoding: "utf8"
 
-            if (err) {
+        },
+
+        error => {
+
+            if (error) {
 
                 console.error(
                     "[LOGGER ERROR] Failed to write log."
                 );
 
-                console.error(err);
+                console.error(error);
 
             }
 
@@ -198,55 +276,70 @@ function writeLog(level, message, error = null) {
 
 }
 
-/**
- * INFO
- */
+/*
+|--------------------------------------------------------------------------
+| INFO
+|--------------------------------------------------------------------------
+*/
+
 function info(message) {
 
-    if (!shouldLog("INFO"))
-        return;
+    const text =
+        `[${getTimestamp()}] [INFO] ${message}`;
 
-    console.log(
-        `[${getTimestamp()}] [INFO] ${message}`
-    );
+    console.log(text);
 
     writeLog(
+
         "INFO",
+
         message
+
     );
 
 }
 
-/**
- * WARN
- */
+/*
+|--------------------------------------------------------------------------
+| WARN
+|--------------------------------------------------------------------------
+*/
+
 function warn(message) {
 
-    if (!shouldLog("WARN"))
-        return;
+    const text =
+        `[${getTimestamp()}] [WARN] ${message}`;
 
-    console.warn(
-        `[${getTimestamp()}] [WARN] ${message}`
-    );
+    console.warn(text);
 
     writeLog(
+
         "WARN",
+
         message
+
     );
 
 }
 
-/**
- * ERROR
- */
-function error(message, err = null) {
+/*
+|--------------------------------------------------------------------------
+| ERROR
+|--------------------------------------------------------------------------
+*/
 
-    if (!shouldLog("ERROR"))
-        return;
+function error(
 
-    console.error(
-        `[${getTimestamp()}] [ERROR] ${message}`
-    );
+    message,
+
+    err = null
+
+) {
+
+    const text =
+        `[${getTimestamp()}] [ERROR] ${message}`;
+
+    console.error(text);
 
     if (err) {
 
@@ -255,16 +348,23 @@ function error(message, err = null) {
     }
 
     writeLog(
+
         "ERROR",
+
         message,
+
         err
+
     );
 
 }
 
-/**
- * Initialize Logger
- */
+/*
+|--------------------------------------------------------------------------
+| Initialize Logger
+|--------------------------------------------------------------------------
+*/
+
 function initializeLogger() {
 
     ensureLogDirectory();
@@ -278,8 +378,11 @@ function initializeLogger() {
 module.exports = {
 
     initializeLogger,
+
     info,
+
     warn,
+
     error
 
 };

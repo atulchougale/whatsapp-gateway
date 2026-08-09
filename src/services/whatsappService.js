@@ -17,7 +17,13 @@ async function sendMessage(recipient, message) {
 
         if (!isWhatsAppConnected()) {
 
-            throw new Error("WhatsApp is not connected.");
+            return {
+
+                success: false,
+
+                message: "WhatsApp is not connected."
+
+            };
 
         }
 
@@ -27,11 +33,37 @@ async function sendMessage(recipient, message) {
         |--------------------------------------------------------------------------
         */
 
-        if (!recipient || !message) {
+        if (
 
-            throw new Error(
-                "Recipient and message are required."
-            );
+            typeof recipient !== "string" &&
+            typeof recipient !== "number"
+
+        ) {
+
+            return {
+
+                success: false,
+
+                message: "Invalid recipient."
+
+            };
+
+        }
+
+        if (
+
+            typeof message !== "string" ||
+            message.trim() === ""
+
+        ) {
+
+            return {
+
+                success: false,
+
+                message: "Message is required."
+
+            };
 
         }
 
@@ -43,6 +75,7 @@ async function sendMessage(recipient, message) {
 
         const phone = recipient
             .toString()
+            .trim()
             .replace(/\D/g, "");
 
         /*
@@ -53,9 +86,13 @@ async function sendMessage(recipient, message) {
 
         if (phone.length < 10 || phone.length > 15) {
 
-            throw new Error(
-                "Invalid recipient number."
-            );
+            return {
+
+                success: false,
+
+                message: "Invalid recipient number."
+
+            };
 
         }
 
@@ -69,15 +106,19 @@ async function sendMessage(recipient, message) {
 
         if (!socket) {
 
-            throw new Error(
-                "WhatsApp socket is unavailable."
-            );
+            return {
+
+                success: false,
+
+                message: "WhatsApp socket is unavailable."
+
+            };
 
         }
 
         /*
         |--------------------------------------------------------------------------
-        | Send WhatsApp Message
+        | WhatsApp JID
         |--------------------------------------------------------------------------
         */
 
@@ -87,11 +128,22 @@ async function sendMessage(recipient, message) {
             `Sending WhatsApp message to ${phone}`
         );
 
+        /*
+        |--------------------------------------------------------------------------
+        | Send Message
+        |--------------------------------------------------------------------------
+        */
+
         const response = await socket.sendMessage(
+
             jid,
+
             {
-                text: message
+
+                text: message.trim()
+
             }
+
         );
 
         logger.info(
@@ -108,6 +160,8 @@ async function sendMessage(recipient, message) {
 
             success: true,
 
+            message: "Message sent successfully.",
+
             data: response
 
         };
@@ -116,11 +170,20 @@ async function sendMessage(recipient, message) {
     catch (error) {
 
         logger.error(
+
             `Failed to send WhatsApp message to ${recipient}.`,
+
             error
+
         );
 
-        throw error;
+        return {
+
+            success: false,
+
+            message: error.message || "Failed to send WhatsApp message."
+
+        };
 
     }
 

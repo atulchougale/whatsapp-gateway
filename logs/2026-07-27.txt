@@ -1,0 +1,40 @@
+[2026-07-27T01:31:56.768Z] [WARN] ================================
+[2026-07-27T01:31:56.775Z] [WARN] WhatsApp Disconnected
+[2026-07-27T01:31:56.781Z] [WARN] Status Code : 408
+[2026-07-27T01:31:56.791Z] [WARN] ================================
+[2026-07-27T01:31:56.819Z] [INFO] Reconnect Attempt 4 of 10. Retrying in 3 seconds.
+[2026-07-27T01:31:59.843Z] [WARN] ================================
+[2026-07-27T01:31:59.844Z] [WARN] WhatsApp Disconnected
+[2026-07-27T01:31:59.845Z] [WARN] ================================
+[2026-07-27T01:31:59.844Z] [WARN] Status Code : 408
+[2026-07-27T01:31:59.845Z] [INFO] Reconnect Attempt 5 of 10. Retrying in 3 seconds.
+[2026-07-27T07:42:14.156Z] [WARN] ================================
+[2026-07-27T07:42:14.398Z] [WARN] WhatsApp Disconnected
+[2026-07-27T07:42:14.575Z] [WARN] ================================
+[2026-07-27T07:42:14.474Z] [WARN] Status Code : 408
+[2026-07-27T07:42:14.578Z] [INFO] Reconnect Attempt 6 of 10. Retrying in 3 seconds.
+[2026-07-27T07:42:17.793Z] [WARN] ================================
+[2026-07-27T07:42:17.801Z] [WARN] WhatsApp Disconnected
+[2026-07-27T07:42:17.815Z] [WARN] Status Code : 408
+[2026-07-27T07:42:17.832Z] [WARN] ================================
+[2026-07-27T07:42:17.842Z] [INFO] Reconnect Attempt 7 of 10. Retrying in 3 seconds.
+[2026-07-27T07:42:20.862Z] [WARN] ================================
+[2026-07-27T07:42:20.862Z] [WARN] WhatsApp Disconnected
+[2026-07-27T07:42:20.863Z] [WARN] Status Code : 408
+[2026-07-27T07:42:20.864Z] [WARN] ================================
+[2026-07-27T07:42:20.864Z] [INFO] Reconnect Attempt 8 of 10. Retrying in 3 seconds.
+[2026-07-27T07:42:23.901Z] [WARN] ================================
+[2026-07-27T07:42:23.921Z] [WARN] Status Code : 408
+[2026-07-27T07:42:23.931Z] [INFO] Reconnect Attempt 9 of 10. Retrying in 3 seconds.
+[2026-07-27T07:42:23.925Z] [WARN] ================================
+[2026-07-27T07:42:23.913Z] [WARN] WhatsApp Disconnected
+[2026-07-27T07:42:26.950Z] [WARN] ================================
+[2026-07-27T07:42:26.950Z] [WARN] WhatsApp Disconnected
+[2026-07-27T07:42:26.951Z] [WARN] Status Code : 408
+[2026-07-27T07:42:26.951Z] [WARN] ================================
+[2026-07-27T07:42:26.952Z] [INFO] Reconnect Attempt 10 of 10. Retrying in 3 seconds.
+[2026-07-27T07:42:29.968Z] [WARN] ================================
+[2026-07-27T07:42:29.968Z] [WARN] WhatsApp Disconnected
+[2026-07-27T07:42:29.969Z] [WARN] Status Code : 408
+[2026-07-27T07:42:29.970Z] [ERROR] Maximum reconnect attempts reached.
+[2026-07-27T07:42:29.969Z] [WARN] ================================

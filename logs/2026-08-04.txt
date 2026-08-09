@@ -1,0 +1,185 @@
+[2026-08-04T02:01:49.629Z] [INFO] ================================
+[2026-08-04T02:01:49.769Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T02:01:49.920Z] [INFO] Latest Version : false
+[2026-08-04T02:01:50.134Z] [INFO] ================================
+[2026-08-04T02:01:51.294Z] [WARN] ================================
+[2026-08-04T02:01:51.311Z] [WARN] Status Code : 408
+[2026-08-04T02:01:51.298Z] [WARN] WhatsApp Disconnected
+[2026-08-04T02:01:51.331Z] [WARN] LoggedOut Type : number
+[2026-08-04T02:01:51.316Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T02:01:51.355Z] [WARN] ================================
+[2026-08-04T02:01:51.378Z] [INFO] Reconnect Attempt 2 of 10. Retrying in 3 seconds.
+[2026-08-04T02:01:51.343Z] [WARN] Equal : false
+[2026-08-04T02:01:51.325Z] [WARN] Status Code Type : number
+[2026-08-04T02:01:54.503Z] [INFO] ================================
+[2026-08-04T02:01:54.528Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T02:01:54.543Z] [INFO] Latest Version : false
+[2026-08-04T02:01:54.586Z] [INFO] ================================
+[2026-08-04T02:01:54.743Z] [WARN] ================================
+[2026-08-04T02:01:54.753Z] [WARN] WhatsApp Disconnected
+[2026-08-04T02:01:54.783Z] [WARN] Status Code : 408
+[2026-08-04T02:01:54.802Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T02:01:54.805Z] [WARN] Status Code Type : number
+[2026-08-04T02:01:54.823Z] [WARN] LoggedOut Type : number
+[2026-08-04T02:01:54.858Z] [WARN] Equal : false
+[2026-08-04T02:01:54.884Z] [WARN] ================================
+[2026-08-04T02:01:54.943Z] [INFO] Reconnect Attempt 3 of 10. Retrying in 3 seconds.
+[2026-08-04T02:01:58.133Z] [INFO] ================================
+[2026-08-04T02:01:58.217Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T02:01:58.220Z] [INFO] Latest Version : false
+[2026-08-04T02:01:58.225Z] [INFO] ================================
+[2026-08-04T02:01:58.845Z] [WARN] ================================
+[2026-08-04T02:01:58.897Z] [WARN] WhatsApp Disconnected
+[2026-08-04T02:01:58.931Z] [WARN] Status Code : 408
+[2026-08-04T02:01:58.968Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T02:01:58.979Z] [WARN] Status Code Type : number
+[2026-08-04T02:01:58.987Z] [WARN] LoggedOut Type : number
+[2026-08-04T02:01:58.998Z] [WARN] Equal : false
+[2026-08-04T02:01:59.002Z] [WARN] ================================
+[2026-08-04T02:01:59.039Z] [INFO] Reconnect Attempt 4 of 10. Retrying in 3 seconds.
+[2026-08-04T02:02:03.918Z] [INFO] ================================
+[2026-08-04T02:02:03.962Z] [INFO] WhatsApp Web Version : 2.3000.1043857760
+[2026-08-04T02:02:04.035Z] [INFO] Latest Version : true
+[2026-08-04T02:02:04.121Z] [INFO] ================================
+[2026-08-04T02:02:09.348Z] [INFO] ================================
+[2026-08-04T02:02:09.351Z] [INFO] WhatsApp Connected Successfully
+[2026-08-04T02:02:09.356Z] [INFO] ================================
+[2026-08-04T02:14:58.625Z] [WARN] ================================
+[2026-08-04T02:14:58.980Z] [WARN] Status Code Type : number
+[2026-08-04T02:14:59.046Z] [WARN] LoggedOut Type : number
+[2026-08-04T02:14:59.125Z] [WARN] Equal : false
+[2026-08-04T02:14:59.167Z] [WARN] ================================
+[2026-08-04T02:14:59.422Z] [INFO] Reconnect Attempt 1 of 10. Retrying in 3 seconds.
+[2026-08-04T02:14:58.727Z] [WARN] WhatsApp Disconnected
+[2026-08-04T02:14:58.817Z] [WARN] Status Code : 428
+[2026-08-04T02:14:58.895Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T07:35:21.441Z] [INFO] ================================
+[2026-08-04T07:35:21.451Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T07:35:21.474Z] [INFO] Latest Version : false
+[2026-08-04T07:35:21.512Z] [INFO] ================================
+[2026-08-04T07:35:21.631Z] [WARN] ================================
+[2026-08-04T07:35:21.636Z] [WARN] WhatsApp Disconnected
+[2026-08-04T07:35:21.641Z] [WARN] Status Code : 408
+[2026-08-04T07:35:21.645Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T07:35:21.654Z] [WARN] Status Code Type : number
+[2026-08-04T07:35:21.658Z] [WARN] LoggedOut Type : number
+[2026-08-04T07:35:21.663Z] [WARN] Equal : false
+[2026-08-04T07:35:21.669Z] [WARN] ================================
+[2026-08-04T07:35:21.676Z] [INFO] Reconnect Attempt 2 of 10. Retrying in 3 seconds.
+[2026-08-04T07:35:24.714Z] [INFO] ================================
+[2026-08-04T07:35:24.715Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T07:35:24.717Z] [INFO] Latest Version : false
+[2026-08-04T07:35:24.717Z] [INFO] ================================
+[2026-08-04T07:35:24.735Z] [WARN] ================================
+[2026-08-04T07:35:24.737Z] [WARN] WhatsApp Disconnected
+[2026-08-04T07:35:24.738Z] [WARN] Status Code : 408
+[2026-08-04T07:35:24.739Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T07:35:24.740Z] [WARN] Status Code Type : number
+[2026-08-04T07:35:24.740Z] [WARN] LoggedOut Type : number
+[2026-08-04T07:35:24.743Z] [WARN] Equal : false
+[2026-08-04T07:35:24.744Z] [WARN] ================================
+[2026-08-04T07:35:24.746Z] [INFO] Reconnect Attempt 3 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:08.319Z] [INFO] ================================
+[2026-08-04T10:01:08.384Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:08.507Z] [INFO] Latest Version : false
+[2026-08-04T10:01:08.553Z] [INFO] ================================
+[2026-08-04T10:01:09.029Z] [WARN] ================================
+[2026-08-04T10:01:09.039Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:09.067Z] [WARN] Status Code : 408
+[2026-08-04T10:01:09.087Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:09.094Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:09.104Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:09.125Z] [WARN] Equal : false
+[2026-08-04T10:01:09.141Z] [WARN] ================================
+[2026-08-04T10:01:09.168Z] [INFO] Reconnect Attempt 4 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:12.277Z] [INFO] ================================
+[2026-08-04T10:01:12.286Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:12.293Z] [INFO] Latest Version : false
+[2026-08-04T10:01:12.305Z] [INFO] ================================
+[2026-08-04T10:01:12.392Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:12.387Z] [WARN] ================================
+[2026-08-04T10:01:12.398Z] [WARN] Status Code : 408
+[2026-08-04T10:01:12.403Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:12.418Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:12.422Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:12.424Z] [WARN] Equal : false
+[2026-08-04T10:01:12.425Z] [WARN] ================================
+[2026-08-04T10:01:12.508Z] [INFO] Reconnect Attempt 5 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:15.731Z] [INFO] ================================
+[2026-08-04T10:01:15.742Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:15.761Z] [INFO] Latest Version : false
+[2026-08-04T10:01:15.769Z] [INFO] ================================
+[2026-08-04T10:01:16.363Z] [WARN] ================================
+[2026-08-04T10:01:16.437Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:16.490Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:16.538Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:16.557Z] [WARN] Equal : false
+[2026-08-04T10:01:16.564Z] [WARN] ================================
+[2026-08-04T10:01:16.572Z] [INFO] Reconnect Attempt 6 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:16.473Z] [WARN] Status Code : 408
+[2026-08-04T10:01:16.513Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:19.599Z] [INFO] ================================
+[2026-08-04T10:01:19.599Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:19.599Z] [INFO] Latest Version : false
+[2026-08-04T10:01:19.599Z] [INFO] ================================
+[2026-08-04T10:01:19.614Z] [WARN] ================================
+[2026-08-04T10:01:19.615Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:19.616Z] [WARN] Status Code : 408
+[2026-08-04T10:01:19.617Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:19.621Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:19.623Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:19.625Z] [WARN] ================================
+[2026-08-04T10:01:19.626Z] [INFO] Reconnect Attempt 7 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:19.624Z] [WARN] Equal : false
+[2026-08-04T10:01:22.633Z] [INFO] ================================
+[2026-08-04T10:01:22.633Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:22.634Z] [INFO] Latest Version : false
+[2026-08-04T10:01:22.634Z] [INFO] ================================
+[2026-08-04T10:01:22.641Z] [WARN] ================================
+[2026-08-04T10:01:22.646Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:22.648Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:22.649Z] [WARN] Equal : false
+[2026-08-04T10:01:22.650Z] [WARN] ================================
+[2026-08-04T10:01:22.652Z] [INFO] Reconnect Attempt 8 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:22.641Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:22.643Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:22.642Z] [WARN] Status Code : 408
+[2026-08-04T10:01:25.660Z] [INFO] ================================
+[2026-08-04T10:01:25.661Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:25.661Z] [INFO] Latest Version : false
+[2026-08-04T10:01:25.662Z] [INFO] ================================
+[2026-08-04T10:01:25.675Z] [WARN] ================================
+[2026-08-04T10:01:25.675Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:25.676Z] [WARN] Status Code : 408
+[2026-08-04T10:01:25.677Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:25.683Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:25.685Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:25.685Z] [WARN] Equal : false
+[2026-08-04T10:01:25.686Z] [WARN] ================================
+[2026-08-04T10:01:25.689Z] [INFO] Reconnect Attempt 9 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:28.701Z] [INFO] ================================
+[2026-08-04T10:01:28.701Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:28.702Z] [INFO] Latest Version : false
+[2026-08-04T10:01:28.702Z] [INFO] ================================
+[2026-08-04T10:01:28.711Z] [WARN] ================================
+[2026-08-04T10:01:28.714Z] [WARN] Status Code : 408
+[2026-08-04T10:01:28.712Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:28.715Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:28.717Z] [WARN] Equal : false
+[2026-08-04T10:01:28.715Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:28.716Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:28.718Z] [WARN] ================================
+[2026-08-04T10:01:28.721Z] [INFO] Reconnect Attempt 10 of 10. Retrying in 3 seconds.
+[2026-08-04T10:01:31.734Z] [INFO] ================================
+[2026-08-04T10:01:31.735Z] [INFO] WhatsApp Web Version : 2.3000.1035194821
+[2026-08-04T10:01:31.736Z] [INFO] Latest Version : false
+[2026-08-04T10:01:31.736Z] [INFO] ================================
+[2026-08-04T10:01:31.743Z] [WARN] ================================
+[2026-08-04T10:01:31.748Z] [WARN] WhatsApp Disconnected
+[2026-08-04T10:01:31.750Z] [WARN] Status Code : 408
+[2026-08-04T10:01:31.751Z] [WARN] DisconnectReason.loggedOut : 401
+[2026-08-04T10:01:31.753Z] [WARN] Status Code Type : number
+[2026-08-04T10:01:31.753Z] [WARN] LoggedOut Type : number
+[2026-08-04T10:01:31.754Z] [WARN] Equal : false
+[2026-08-04T10:01:31.754Z] [WARN] ================================
+[2026-08-04T10:01:31.756Z] [ERROR] Maximum reconnect attempts reached.

@@ -37,10 +37,18 @@ router.post("/send", async (req, res) => {
         |--------------------------------------------------------------------------
         */
 
-        if (!recipient || !message) {
+        if (
+
+            typeof recipient !== "string" ||
+            typeof message !== "string" ||
+
+            recipient.trim() === "" ||
+            message.trim() === ""
+
+        ) {
 
             logger.warn(
-                "Send message request rejected. Recipient or message is missing."
+                "Send message request rejected. Invalid recipient or message."
             );
 
             return res.status(400).json({
@@ -53,6 +61,9 @@ router.post("/send", async (req, res) => {
 
         }
 
+        const mobileNumber = recipient.trim();
+        const textMessage = message.trim();
+
         /*
         |--------------------------------------------------------------------------
         | Request Received
@@ -60,7 +71,7 @@ router.post("/send", async (req, res) => {
         */
 
         logger.info(
-            `Send message request received for ${recipient}`
+            `Send message request received for ${mobileNumber}`
         );
 
         /*
@@ -70,9 +81,35 @@ router.post("/send", async (req, res) => {
         */
 
         const result = await sendMessage(
-            recipient,
-            message
+
+            mobileNumber,
+            textMessage
+
         );
+
+        /*
+        |--------------------------------------------------------------------------
+        | Service Response Validation
+        |--------------------------------------------------------------------------
+        */
+
+        if (!result || result.success !== true) {
+
+            logger.warn(
+                `Failed to send WhatsApp message to ${mobileNumber}`
+            );
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: result?.message || "Failed to send message.",
+
+                data: result?.data || null
+
+            });
+
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -81,16 +118,16 @@ router.post("/send", async (req, res) => {
         */
 
         logger.info(
-            `Send message request completed successfully for ${recipient}`
+            `Send message request completed successfully for ${mobileNumber}`
         );
 
         return res.status(200).json({
 
-            success: result.success,
+            success: true,
 
             message: "Message sent successfully.",
 
-            data: result.data
+            data: result.data || null
 
         });
 
@@ -112,7 +149,7 @@ router.post("/send", async (req, res) => {
 
             success: false,
 
-            message: error.message
+            message: error.message || "Internal Server Error."
 
         });
 

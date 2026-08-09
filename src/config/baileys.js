@@ -1,7 +1,8 @@
 const {
     default: makeWASocket,
     DisconnectReason,
-    useMultiFileAuthState
+    useMultiFileAuthState,
+    fetchLatestBaileysVersion
 } = require("@whiskeysockets/baileys");
 
 const P = require("pino");
@@ -14,6 +15,7 @@ let isConnected = false;
 let isConnecting = false;
 
 let reconnectAttempts = 0;
+let reconnectTimer = null;
 
 const MAX_RECONNECT_ATTEMPTS = 10;
 const RECONNECT_DELAY = 3000;
@@ -32,12 +34,44 @@ async function connectWhatsApp() {
 
     try {
 
+        /*
+        |--------------------------------------------------------------------------
+        | Authentication State
+        |--------------------------------------------------------------------------
+        */
+
         const { state, saveCreds } =
             await useMultiFileAuthState("auth_info");
+
+        /*
+        |--------------------------------------------------------------------------
+        | Fetch Latest WhatsApp Web Version
+        |--------------------------------------------------------------------------
+        */
+
+        const { version, isLatest } =
+            await fetchLatestBaileysVersion();
+
+        logger.info("================================");
+        logger.info(
+            `WhatsApp Web Version : ${version.join(".")}`
+        );
+        logger.info(
+            `Latest Version : ${isLatest}`
+        );
+        logger.info("================================");
+
+        /*
+        |--------------------------------------------------------------------------
+        | Create Socket
+        |--------------------------------------------------------------------------
+        */
 
         socket = makeWASocket({
 
             auth: state,
+
+            version,
 
             logger: P({
 
@@ -45,9 +79,29 @@ async function connectWhatsApp() {
 
             }),
 
+            browser: [
+
+                "AI Notification Engine",
+
+                "Chrome",
+
+                "1.0.0"
+
+            ],
+
+            markOnlineOnConnect: false,
+
+            syncFullHistory: false,
+
             printQRInTerminal: false
 
         });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Connection Events
+        |--------------------------------------------------------------------------
+        */
 
         socket.ev.on("connection.update", async (update) => {
 
@@ -58,6 +112,12 @@ async function connectWhatsApp() {
                 lastDisconnect
 
             } = update;
+
+            /*
+            |--------------------------------------------------------------------------
+            | QR Code
+            |--------------------------------------------------------------------------
+            */
 
             if (qr) {
 
@@ -73,17 +133,42 @@ async function connectWhatsApp() {
 
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | Connected
+            |--------------------------------------------------------------------------
+            */
+
             if (connection === "open") {
 
                 isConnected = true;
                 isConnecting = false;
+
                 reconnectAttempts = 0;
+
+                if (reconnectTimer) {
+
+                    clearTimeout(reconnectTimer);
+
+                    reconnectTimer = null;
+
+                }
 
                 logger.info("================================");
                 logger.info("WhatsApp Connected Successfully");
                 logger.info("================================");
 
             }
+
+            /*
+             Remaining "connection === close"
+             block Part 2 मध्ये देतो.
+            */
+                       /*
+            |--------------------------------------------------------------------------
+            | Disconnected
+            |--------------------------------------------------------------------------
+            */
 
             if (connection === "close") {
 
@@ -93,17 +178,35 @@ async function connectWhatsApp() {
                 const statusCode =
                     lastDisconnect?.error?.output?.statusCode;
 
-                const shouldReconnect =
-                    statusCode !== DisconnectReason.loggedOut;
-
                 logger.warn("================================");
                 logger.warn("WhatsApp Disconnected");
                 logger.warn(`Status Code : ${statusCode}`);
+                logger.warn(
+                    `DisconnectReason.loggedOut : ${DisconnectReason.loggedOut}`
+                );
+                logger.warn(
+                    `Status Code Type : ${typeof statusCode}`
+                );
+                logger.warn(
+                    `LoggedOut Type : ${typeof DisconnectReason.loggedOut}`
+                );
+                logger.warn(
+                    `Equal : ${statusCode === DisconnectReason.loggedOut}`
+                );
                 logger.warn("================================");
+
+                console.dir(lastDisconnect, {
+                    depth: null
+                });
+
+                const shouldReconnect =
+                    statusCode !== DisconnectReason.loggedOut;
 
                 if (!shouldReconnect) {
 
-                    logger.warn("User Logged Out.");
+                    logger.warn(
+                        "WhatsApp session has been logged out."
+                    );
 
                     socket = null;
 
@@ -129,7 +232,15 @@ async function connectWhatsApp() {
                     `Reconnect Attempt ${reconnectAttempts} of ${MAX_RECONNECT_ATTEMPTS}. Retrying in ${RECONNECT_DELAY / 1000} seconds.`
                 );
 
-                setTimeout(() => {
+                if (reconnectTimer) {
+
+                    clearTimeout(reconnectTimer);
+
+                }
+
+                reconnectTimer = setTimeout(() => {
+
+                    reconnectTimer = null;
 
                     socket = null;
 
@@ -140,6 +251,12 @@ async function connectWhatsApp() {
             }
 
         });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Credentials Update
+        |--------------------------------------------------------------------------
+        */
 
         socket.ev.on("creds.update", saveCreds);
 
@@ -164,7 +281,15 @@ async function connectWhatsApp() {
                 `Retrying connection (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})...`
             );
 
-            setTimeout(() => {
+            if (reconnectTimer) {
+
+                clearTimeout(reconnectTimer);
+
+            }
+
+            reconnectTimer = setTimeout(() => {
+
+                reconnectTimer = null;
 
                 socket = null;
 
@@ -195,6 +320,14 @@ async function closeWhatsAppConnection() {
         isConnecting = false;
 
         reconnectAttempts = 0;
+
+        if (reconnectTimer) {
+
+            clearTimeout(reconnectTimer);
+
+            reconnectTimer = null;
+
+        }
 
         socket = null;
 
