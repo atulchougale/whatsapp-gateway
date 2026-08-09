@@ -5,155 +5,138 @@ const router = express.Router();
 const logger = require("../utils/logger");
 
 const {
-    sendMessage
+sendMessage
 } = require("../services/whatsappService");
 
-/*
-|--------------------------------------------------------------------------
-| POST : /api/send
-|--------------------------------------------------------------------------
-*/
+ /*                                                                         |
+| -------------------------------------------------------------------------- |
+| Extract Bearer Token                                                       |
+| -------------------------------------------------------------------------- |
+| Reads the Authorization header.                                            |
+| Example:                                                                   |
+| Authorization: Bearer wgp_live_xxxxxxxxx                                   |
+| -------------------------------------------------------------------------- |
+| */                                                                         
+
+function extractBearerToken(req) {
+
+
+const authHeader = req.headers.authorization || "";
+
+if (!authHeader.startsWith("Bearer ")) {
+    return null;
+}
+
+return authHeader.substring(7).trim();
+
+
+}
+
+/*                                                                         |
+| -------------------------------------------------------------------------- |
+| POST : /api/send                                                           |
+| -------------------------------------------------------------------------- |
+| Sends a WhatsApp message using the Gateway Token.                          |
+| -------------------------------------------------------------------------- |
+| */                                                                         
 
 router.post("/send", async (req, res) => {
 
-    try {
+try {
 
-        /*
-        |--------------------------------------------------------------------------
-        | Request Body
-        |--------------------------------------------------------------------------
-        */
+    const token = extractBearerToken(req);
 
-        const {
+    if (!token) {
 
-            recipient,
-            message
-
-        } = req.body;
-
-        /*
-        |--------------------------------------------------------------------------
-        | Request Validation
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-
-            typeof recipient !== "string" ||
-            typeof message !== "string" ||
-
-            recipient.trim() === "" ||
-            message.trim() === ""
-
-        ) {
-
-            logger.warn(
-                "Send message request rejected. Invalid recipient or message."
-            );
-
-            return res.status(400).json({
-
-                success: false,
-
-                message: "Recipient and message are required."
-
-            });
-
-        }
-
-        const mobileNumber = recipient.trim();
-        const textMessage = message.trim();
-
-        /*
-        |--------------------------------------------------------------------------
-        | Request Received
-        |--------------------------------------------------------------------------
-        */
-
-        logger.info(
-            `Send message request received for ${mobileNumber}`
+        logger.warn(
+            "Send request rejected. Gateway token is missing."
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Send WhatsApp Message
-        |--------------------------------------------------------------------------
-        */
-
-        const result = await sendMessage(
-
-            mobileNumber,
-            textMessage
-
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Service Response Validation
-        |--------------------------------------------------------------------------
-        */
-
-        if (!result || result.success !== true) {
-
-            logger.warn(
-                `Failed to send WhatsApp message to ${mobileNumber}`
-            );
-
-            return res.status(400).json({
-
-                success: false,
-
-                message: result?.message || "Failed to send message.",
-
-                data: result?.data || null
-
-            });
-
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Success Response
-        |--------------------------------------------------------------------------
-        */
-
-        logger.info(
-            `Send message request completed successfully for ${mobileNumber}`
-        );
-
-        return res.status(200).json({
-
-            success: true,
-
-            message: "Message sent successfully.",
-
-            data: result.data || null
-
-        });
-
-    }
-    catch (error) {
-
-        /*
-        |--------------------------------------------------------------------------
-        | Error Response
-        |--------------------------------------------------------------------------
-        */
-
-        logger.error(
-            "Send Route Error.",
-            error
-        );
-
-        return res.status(500).json({
+        return res.status(401).json({
 
             success: false,
 
-            message: error.message || "Internal Server Error."
+            message: "Gateway token is required."
 
         });
 
     }
+
+    const {
+        recipient,
+        message
+    } = req.body;
+
+    if (!recipient || !message) {
+
+        logger.warn(
+            "Send request rejected. Recipient or message is missing."
+        );
+
+        return res.status(400).json({
+
+            success: false,
+
+            message: "Recipient and message are required."
+
+        });
+
+    }
+
+    logger.info(
+        "Send request received."
+    );
+
+    const result = await sendMessage(
+        token,
+        recipient,
+        message
+    );
+
+    logger.info(
+        "Message sent successfully."
+    );
+
+    return res.status(200).json({
+
+        success: true,
+
+        message: "Message sent successfully.",
+
+        data: result.data
+
+    });
+
+}
+catch (error) {
+
+    logger.error(
+        "Send Route Error.",
+        error
+    );
+
+    if (error.message === "Token expired. Please login again.") {
+
+        return res.status(401).json({
+
+            success: false,
+
+            message: error.message
+
+        });
+
+    }
+
+    return res.status(500).json({
+
+        success: false,
+
+        message: error.message
+
+    });
+
+}
+
 
 });
 

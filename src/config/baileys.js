@@ -6,7 +6,9 @@ const {
 } = require("@whiskeysockets/baileys");
 
 const P = require("pino");
-const qrcode = require("qrcode-terminal");
+//const qrcode = require("qrcode-terminal");
+const qrcode = require("qrcode");
+
 const logger = require("../utils/logger");
 
 let socket = null;
@@ -19,6 +21,19 @@ let reconnectTimer = null;
 
 const MAX_RECONNECT_ATTEMPTS = 10;
 const RECONNECT_DELAY = 3000;
+
+/*
+|--------------------------------------------------------------------------
+| QR Code State
+|--------------------------------------------------------------------------
+| latestQR         -> raw QR string received from Baileys (null if none)
+| qrGeneratedAt    -> timestamp of when the current QR was generated
+| connectionStatus -> "connecting" | "qr" | "connected" | "disconnected" | "logged_out"
+*/
+
+let latestQR = null;
+let qrGeneratedAt = null;
+let connectionStatus = "connecting";
 
 async function connectWhatsApp() {
 
@@ -34,124 +49,57 @@ async function connectWhatsApp() {
 
     try {
 
-        /*
-        |--------------------------------------------------------------------------
-        | Authentication State
-        |--------------------------------------------------------------------------
-        */
-
         const { state, saveCreds } =
             await useMultiFileAuthState("auth_info");
-
-        /*
-        |--------------------------------------------------------------------------
-        | Fetch Latest WhatsApp Web Version
-        |--------------------------------------------------------------------------
-        */
 
         const { version, isLatest } =
             await fetchLatestBaileysVersion();
 
         logger.info("================================");
-        logger.info(
-            `WhatsApp Web Version : ${version.join(".")}`
-        );
-        logger.info(
-            `Latest Version : ${isLatest}`
-        );
+        logger.info(`WhatsApp Web Version : ${version.join(".")}`);
+        logger.info(`Latest Version : ${isLatest}`);
         logger.info("================================");
 
-        /*
-        |--------------------------------------------------------------------------
-        | Create Socket
-        |--------------------------------------------------------------------------
-        */
-
         socket = makeWASocket({
-
             auth: state,
-
             version,
-
-            logger: P({
-
-                level: "silent"
-
-            }),
-
-            browser: [
-
-                "AI Notification Engine",
-
-                "Chrome",
-
-                "1.0.0"
-
-            ],
-
+            logger: P({ level: "silent" }),
+            browser: ["AI Notification Engine", "Chrome", "1.0.0"],
             markOnlineOnConnect: false,
-
             syncFullHistory: false,
-
             printQRInTerminal: false
-
         });
-
-        /*
-        |--------------------------------------------------------------------------
-        | Connection Events
-        |--------------------------------------------------------------------------
-        */
 
         socket.ev.on("connection.update", async (update) => {
 
-            const {
-
-                connection,
-                qr,
-                lastDisconnect
-
-            } = update;
-
-            /*
-            |--------------------------------------------------------------------------
-            | QR Code
-            |--------------------------------------------------------------------------
-            */
+            const { connection, qr, lastDisconnect } = update;
 
             if (qr) {
 
+                latestQR = qr;
+                qrGeneratedAt = Date.now();
+                connectionStatus = "qr";
+
                 logger.info("================================");
-                logger.info("Scan QR Code");
+                logger.info("New QR Code generated. Fetch it via GET /api/qr");
                 logger.info("================================");
-
-                qrcode.generate(qr, {
-
-                    small: true
-
-                });
 
             }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Connected
-            |--------------------------------------------------------------------------
-            */
 
             if (connection === "open") {
 
                 isConnected = true;
                 isConnecting = false;
+                connectionStatus = "connected";
+
+                latestQR = null;
+                qrGeneratedAt = null;
 
                 reconnectAttempts = 0;
 
                 if (reconnectTimer) {
-
                     clearTimeout(reconnectTimer);
-
                     reconnectTimer = null;
-
                 }
 
                 logger.info("================================");
@@ -160,53 +108,35 @@ async function connectWhatsApp() {
 
             }
 
-            /*
-             Remaining "connection === close"
-             block Part 2 मध्ये देतो.
-            */
-                       /*
-            |--------------------------------------------------------------------------
-            | Disconnected
-            |--------------------------------------------------------------------------
-            */
-
             if (connection === "close") {
 
                 isConnected = false;
                 isConnecting = false;
+                connectionStatus = "disconnected";
 
-                const statusCode =
-                    lastDisconnect?.error?.output?.statusCode;
+                const statusCode = lastDisconnect?.error?.output?.statusCode;
 
                 logger.warn("================================");
                 logger.warn("WhatsApp Disconnected");
                 logger.warn(`Status Code : ${statusCode}`);
-                logger.warn(
-                    `DisconnectReason.loggedOut : ${DisconnectReason.loggedOut}`
-                );
-                logger.warn(
-                    `Status Code Type : ${typeof statusCode}`
-                );
-                logger.warn(
-                    `LoggedOut Type : ${typeof DisconnectReason.loggedOut}`
-                );
-                logger.warn(
-                    `Equal : ${statusCode === DisconnectReason.loggedOut}`
-                );
+                logger.warn(`DisconnectReason.loggedOut : ${DisconnectReason.loggedOut}`);
+                logger.warn(`Status Code Type : ${typeof statusCode}`);
+                logger.warn(`LoggedOut Type : ${typeof DisconnectReason.loggedOut}`);
+                logger.warn(`Equal : ${statusCode === DisconnectReason.loggedOut}`);
                 logger.warn("================================");
 
-                console.dir(lastDisconnect, {
-                    depth: null
-                });
+                console.dir(lastDisconnect, { depth: null });
 
-                const shouldReconnect =
-                    statusCode !== DisconnectReason.loggedOut;
+                const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
                 if (!shouldReconnect) {
 
-                    logger.warn(
-                        "WhatsApp session has been logged out."
-                    );
+                    logger.warn("WhatsApp session has been logged out.");
+
+                    connectionStatus = "logged_out";
+
+                    latestQR = null;
+                    qrGeneratedAt = null;
 
                     socket = null;
 
@@ -215,48 +145,28 @@ async function connectWhatsApp() {
                 }
 
                 if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-
-                    logger.error(
-                        "Maximum reconnect attempts reached."
-                    );
-
+                    logger.error("Maximum reconnect attempts reached.");
                     socket = null;
-
                     return;
-
                 }
 
                 reconnectAttempts++;
 
-                logger.info(
-                    `Reconnect Attempt ${reconnectAttempts} of ${MAX_RECONNECT_ATTEMPTS}. Retrying in ${RECONNECT_DELAY / 1000} seconds.`
-                );
+                logger.info(`Reconnect Attempt ${reconnectAttempts} of ${MAX_RECONNECT_ATTEMPTS}. Retrying in ${RECONNECT_DELAY / 1000} seconds.`);
 
                 if (reconnectTimer) {
-
                     clearTimeout(reconnectTimer);
-
                 }
 
                 reconnectTimer = setTimeout(() => {
-
                     reconnectTimer = null;
-
                     socket = null;
-
                     connectWhatsApp();
-
                 }, RECONNECT_DELAY);
 
             }
 
         });
-
-        /*
-        |--------------------------------------------------------------------------
-        | Credentials Update
-        |--------------------------------------------------------------------------
-        */
 
         socket.ev.on("creds.update", saveCreds);
 
@@ -268,42 +178,27 @@ async function connectWhatsApp() {
         isConnecting = false;
         isConnected = false;
 
-        logger.error(
-            "Failed to connect WhatsApp.",
-            error
-        );
+        logger.error("Failed to connect WhatsApp.", error);
 
         if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
 
             reconnectAttempts++;
 
-            logger.info(
-                `Retrying connection (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})...`
-            );
+            logger.info(`Retrying connection (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})...`);
 
             if (reconnectTimer) {
-
                 clearTimeout(reconnectTimer);
-
             }
 
             reconnectTimer = setTimeout(() => {
-
                 reconnectTimer = null;
-
                 socket = null;
-
                 connectWhatsApp();
-
             }, RECONNECT_DELAY);
 
         }
         else {
-
-            logger.error(
-                "Unable to establish WhatsApp connection."
-            );
-
+            logger.error("Unable to establish WhatsApp connection.");
         }
 
     }
@@ -322,11 +217,8 @@ async function closeWhatsAppConnection() {
         reconnectAttempts = 0;
 
         if (reconnectTimer) {
-
             clearTimeout(reconnectTimer);
-
             reconnectTimer = null;
-
         }
 
         socket = null;
@@ -335,31 +227,79 @@ async function closeWhatsAppConnection() {
 
     }
     catch (error) {
-
-        logger.error(
-            "Failed to close WhatsApp Connection.",
-            error
-        );
-
+        logger.error("Failed to close WhatsApp Connection.", error);
     }
 
 }
 
 function getSocket() {
-
     return socket;
-
 }
 
 function isWhatsAppConnected() {
-
     return isConnected;
-
 }
 
 function getReconnectAttempts() {
-
     return reconnectAttempts;
+}
+
+/*
+|--------------------------------------------------------------------------
+| QR Code Getters
+|--------------------------------------------------------------------------
+*/
+
+function getConnectionStatus() {
+    return connectionStatus;
+}
+
+function getLatestQR() {
+    return latestQR;
+}
+
+function getQRGeneratedAt() {
+    return qrGeneratedAt;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Generate QR as Base64 PNG Data URL
+|--------------------------------------------------------------------------
+*/
+
+async function getQRAsDataURL() {
+
+    if (!latestQR) {
+        return null;
+    }
+
+    return qrcode.toDataURL(latestQR, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 320
+    });
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Generate QR as Raw PNG Buffer
+|--------------------------------------------------------------------------
+*/
+
+async function getQRAsPNGBuffer() {
+
+    if (!latestQR) {
+        return null;
+    }
+
+    return qrcode.toBuffer(latestQR, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 320,
+        type: "png"
+    });
 
 }
 
@@ -369,6 +309,11 @@ module.exports = {
     closeWhatsAppConnection,
     getSocket,
     isWhatsAppConnected,
-    getReconnectAttempts
+    getReconnectAttempts,
+    getConnectionStatus,
+    getLatestQR,
+    getQRGeneratedAt,
+    getQRAsDataURL,
+    getQRAsPNGBuffer
 
 };

@@ -2,87 +2,80 @@ const express = require("express");
 
 const router = express.Router();
 
-const logger = require("../utils/logger");
+const { getAllSessions } = require("../config/sessionManager");
 
-const {
-    isWhatsAppConnected,
-    getReconnectAttempts
-} = require("../config/baileys");
-
-/*
-|--------------------------------------------------------------------------
-| GET : /api/health
-|--------------------------------------------------------------------------
-*/
+/*                                                                         
+ -------------------------------------------------------------------------- 
+ GET : /api/health                                                          
+ -------------------------------------------------------------------------- 
+ Administrative monitoring endpoint.                                        
+                                                                            
+ Returns:                                                                   
+ - Gateway status                                                           
+ - Session summary                                                          
+ - Connected WhatsApp accounts                                              
+ - Gateway token (masked)                                                   
+ - Phone numbers                                                            
+ - Current connection status                                                
+ -------------------------------------------------------------------------- 
+ */
 
 router.get("/health", (req, res) => {
+  const sessions = getAllSessions();
 
-    try {
+  const summary = {
+    total: sessions.length,
 
-        /*
-        |--------------------------------------------------------------------------
-        | Health Status
-        |--------------------------------------------------------------------------
-        */
+    connected: sessions.filter((s) => s.status === "connected").length,
 
-        const connected = isWhatsAppConnected();
+    qr: sessions.filter((s) => s.status === "qr").length,
 
-        logger.info("Health check request received.");
+    connecting: sessions.filter((s) => s.status === "connecting").length,
 
-        /*
-        |--------------------------------------------------------------------------
-        | Success Response
-        |--------------------------------------------------------------------------
-        */
+    reconnecting: sessions.filter((s) => s.status === "reconnecting").length,
 
-        return res.status(200).json({
+    disconnected: sessions.filter((s) => s.status === "disconnected").length,
 
-            success: true,
+    loggedOut: sessions.filter((s) => s.status === "logged_out").length,
+  };
 
-            service: "WhatsApp Gateway",
+  const sanitizedSessions = sessions.map((session) => ({
+    sessionId: session.sessionId,
 
-            status: connected
-                ? "Connected"
-                : "Disconnected",
+    clientId: session.clientId,
 
-            connected,
+    phoneNumber: session.phoneNumber,
 
-            reconnectAttempts:
-                getReconnectAttempts(),
+    displayName: session.displayName,
 
-            uptime:
-                Math.floor(process.uptime()),
+    status: session.status,
 
-            timestamp:
-                new Date().toISOString()
+    connected: session.connected,
 
-        });
+    qrAvailable: session.qrAvailable,
 
-    }
-    catch (error) {
+    reconnectAttempts: session.reconnectAttempts,
 
-        /*
-        |--------------------------------------------------------------------------
-        | Error Response
-        |--------------------------------------------------------------------------
-        */
+    qrGeneratedAt: session.qrGeneratedAt,
 
-        logger.error(
-            "Health check request failed.",
-            error
-        );
+    gatewayToken: session.gatewayToken
+      ? `${session.gatewayToken.substring(0, 20)}...`
+      : null,
+  }));
 
-        return res.status(500).json({
+  return res.status(200).json({
+    success: true,
 
-            success: false,
+    application: "WhatsApp Gateway",
 
-            message:
-                "Unable to retrieve application health status."
+    status: "running",
 
-        });
+    timestamp: new Date().toISOString(),
 
-    }
+    summary,
 
+    sessions: sanitizedSessions,
+  });
 });
 
 module.exports = router;

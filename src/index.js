@@ -1,130 +1,85 @@
 require("dotenv").config();
 
-const express = require("express");
+const http = require("http");
+
+const app = require("./app");
 
 const logger = require("./utils/logger");
 
-const {
-    connectWhatsApp,
-    closeWhatsAppConnection
-} = require("./config/baileys");
-
-const sendRoute = require("./routes/sendRoute");
-const healthRoute = require("./routes/healthRoute");
-
-const app = express();
+const { closeAllSessions } = require("./config/sessionManager");
 
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
-
-app.use("/api", sendRoute);
-app.use("/api", healthRoute);
-
-/*
-|--------------------------------------------------------------------------
-| Initialize Logger
-|--------------------------------------------------------------------------
-*/
-
 logger.initializeLogger();
 
-/*
-|--------------------------------------------------------------------------
-| Initialize WhatsApp
-|--------------------------------------------------------------------------
-*/
+const server = http.createServer(app);
 
-connectWhatsApp();
+let shuttingDown = false;
 
-/*
-|--------------------------------------------------------------------------
-| Default Route
-|--------------------------------------------------------------------------
-*/
-
-app.get("/", (req, res) => {
-
-    res.status(200).json({
-
-        success: true,
-        application: "WhatsApp Gateway",
-        status: "Running"
-
-    });
-
+server.listen(PORT, () => {
+  logger.info("======================================");
+  logger.info("WhatsApp Gateway Started");
+  logger.info(`Server Running : http://localhost:${PORT}`);
+  logger.info("======================================");
 });
-
-/*
-|--------------------------------------------------------------------------
-| Start Express Server
-|--------------------------------------------------------------------------
-*/
-
-const server = app.listen(PORT, () => {
-
-    logger.info("======================================");
-    logger.info("WhatsApp Gateway Started");
-    logger.info(`Server Running : http://localhost:${PORT}`);
-    logger.info("======================================");
-
-});
-
-/*
-|--------------------------------------------------------------------------
-| Graceful Shutdown
-|--------------------------------------------------------------------------
-*/
 
 async function shutdown(signal) {
+  if (shuttingDown) {
+    return;
+  }
 
-    logger.warn("======================================");
-    logger.warn(`${signal} received.`);
-    logger.warn("Shutting down application...");
-    logger.warn("======================================");
+  shuttingDown = true;
 
-    try {
+  logger.warn("======================================");
+  logger.warn(`${signal} received.`);
+  logger.warn("Shutting down application...");
+  logger.warn("======================================");
 
-        server.close(async () => {
+  const forceExitTimer = setTimeout(() => {
+    logger.error("Graceful shutdown timed out. Forcing exit.");
 
-            logger.info("Express Server Closed.");
+    process.exit(1);
+  }, 10000);
 
-            await closeWhatsAppConnection();
+  try {
+    server.close(async () => {
+      logger.info("Express Server Closed.");
 
-            logger.info("Application Stopped Successfully.");
+      try {
+        await closeAllSessions();
 
-            process.exit(0);
+        logger.info("All WhatsApp sessions closed.");
+      } catch (error) {
+        logger.error("Failed while closing WhatsApp sessions.", error);
+      }
 
-        });
+      clearTimeout(forceExitTimer);
 
-    }
-    catch (error) {
+      logger.info("Application Stopped Successfully.");
 
-        logger.error(
-            "Error occurred during application shutdown.",
-            error
-        );
+      process.exit(0);
+    });
+  } catch (error) {
+    clearTimeout(forceExitTimer);
 
-        process.exit(1);
+    logger.error("Error occurred during application shutdown.", error);
 
-    }
-
+    process.exit(1);
+  }
 }
 
-/*
-|--------------------------------------------------------------------------
-| Process Events
-|--------------------------------------------------------------------------
-*/
-
 process.on("SIGINT", () => {
-
-    shutdown("SIGINT");
-
+  shutdown("SIGINT");
 });
 
 process.on("SIGTERM", () => {
+  shutdown("SIGTERM");
+});
 
-    shutdown("SIGTERM");
+process.on("uncaughtException", (error) => {
+  logger.error("Uncaught Exception.", error);
+});
 
+process.on("unhandledRejection", (reason) => {
+  logger.error("Unhandled Promise Rejection.", reason);
 });
