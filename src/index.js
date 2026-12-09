@@ -6,7 +6,10 @@ const app = require("./app");
 
 const logger = require("./utils/logger");
 
-const { closeAllSessions } = require("./config/sessionManager");
+const {
+  restoreSessions,
+  shutdownAllSessions,
+} = require("./config/sessionManager");
 
 const PORT = process.env.PORT || 3000;
 
@@ -21,6 +24,10 @@ server.listen(PORT, () => {
   logger.info("WhatsApp Gateway Started");
   logger.info(`Server Running : http://localhost:${PORT}`);
   logger.info("======================================");
+
+  restoreSessions().catch((error) => {
+    logger.error("Failed to restore WhatsApp sessions.", error);
+  });
 });
 
 async function shutdown(signal) {
@@ -42,16 +49,14 @@ async function shutdown(signal) {
   }, 10000);
 
   try {
-    server.close(async () => {
+    // Close WhatsApp sockets first, without logging out: credentials and
+    // tokens stay on disk so sessions are restored on the next start.
+    await shutdownAllSessions();
+
+    logger.info("All WhatsApp sockets closed (sessions kept for restart).");
+
+    server.close(() => {
       logger.info("Express Server Closed.");
-
-      try {
-        await closeAllSessions();
-
-        logger.info("All WhatsApp sessions closed.");
-      } catch (error) {
-        logger.error("Failed while closing WhatsApp sessions.", error);
-      }
 
       clearTimeout(forceExitTimer);
 
@@ -59,6 +64,8 @@ async function shutdown(signal) {
 
       process.exit(0);
     });
+
+    server.closeIdleConnections?.();
   } catch (error) {
     clearTimeout(forceExitTimer);
 

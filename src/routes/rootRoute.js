@@ -1,51 +1,17 @@
 const express = require("express");
 const crypto = require("crypto");
 
+const { getClientId, buildClientCookie } = require("../utils/cookies");
+
 const router = express.Router();
 
 const logger = require("../utils/logger");
 
 const {
     ensureClientSession,
-    getSessionIdByClient,
     getSession,
     getGatewayToken
 } = require("../config/sessionManager");
-
-/*
-|--------------------------------------------------------------------------
-| Parse Cookies
-|--------------------------------------------------------------------------
-| Reads browser cookies and converts them into an object.
-| Example:
-|   clientId=abc123; theme=dark
-| becomes:
-|   { clientId: "abc123", theme: "dark" }
-|--------------------------------------------------------------------------
-*/
-
-function parseCookies(cookieHeader = "") {
-
-    return Object.fromEntries(
-
-        cookieHeader
-            .split(";")
-            .map(v => v.trim())
-            .filter(Boolean)
-            .map(v => {
-
-                const index = v.indexOf("=");
-
-                return [
-                    decodeURIComponent(v.slice(0, index)),
-                    decodeURIComponent(v.slice(index + 1))
-                ];
-
-            })
-
-    );
-
-}
 
 /*
 |--------------------------------------------------------------------------
@@ -76,9 +42,7 @@ router.get("/", async (req, res) => {
         |--------------------------------------------------------------------------
         */
 
-        const cookies = parseCookies(req.headers.cookie || "");
-
-        let clientId = cookies.clientId;
+        let clientId = getClientId(req);
 
         /*
         |--------------------------------------------------------------------------
@@ -90,14 +54,12 @@ router.get("/", async (req, res) => {
 
             clientId = `cli_${crypto.randomUUID()}`;
 
-            res.setHeader(
-                "Set-Cookie",
-                `clientId=${clientId}; HttpOnly; SameSite=Lax; Path=/`
-            );
-
             logger.info(`New client created : ${clientId}`);
 
         }
+
+        // (Re)issue the cookie so it stays valid for a year from the last visit.
+        res.setHeader("Set-Cookie", buildClientCookie(req, clientId));
 
         /*
         |--------------------------------------------------------------------------
@@ -284,11 +246,15 @@ router.get("/", async (req, res) => {
             error
         );
 
-        return res.status(500).json({
+        const statusCode = error.statusCode || 500;
+
+        return res.status(statusCode).json({
 
             success: false,
 
-            message: "Failed to initialize WhatsApp session."
+            message: statusCode === 500
+                ? "Failed to initialize WhatsApp session."
+                : error.message
 
         });
 

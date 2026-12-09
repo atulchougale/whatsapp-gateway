@@ -4,7 +4,10 @@ const router = express.Router();
 
 const logger = require("../utils/logger");
 
+const { getClientId } = require("../utils/cookies");
+
 const {
+  ensureSessionRunning,
   sessionExists,
   getSession,
   getSessionStatus,
@@ -16,7 +19,17 @@ router.get("/session/:sessionId", async (req, res) => {
   try {
     const { sessionId } = req.params;
 
-    if (!sessionExists(sessionId)) {
+    // Only the browser that created the session (same clientId cookie) may
+    // see it: this page shows the gateway token. Anyone else gets the same
+    // "not found" page, so session ids cannot be probed.
+    const clientId = getClientId(req);
+
+    const owned =
+      sessionExists(sessionId) &&
+      clientId !== null &&
+      getSession(sessionId)?.clientId === clientId;
+
+    if (!owned) {
       return res.status(404).send(`
             <!DOCTYPE html>
             <html>
@@ -54,6 +67,10 @@ router.get("/session/:sessionId", async (req, res) => {
             </html>
         `);
     }
+
+    // A session that logged out or gave up reconnecting gets restarted here,
+    // so the page shows a new QR instead of waiting forever.
+    await ensureSessionRunning(sessionId);
 
     const session = getSession(sessionId);
 

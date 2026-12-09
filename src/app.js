@@ -8,6 +8,10 @@ const healthRoute = require("./routes/healthRoute");
 
 const app = express();
 
+// Behind Render's (or any) HTTPS proxy: lets req.secure reflect the real
+// protocol, so the client cookie is marked Secure.
+app.set("trust proxy", 1);
+
  /*                                                                         
  -------------------------------------------------------------------------- 
  Global Middleware                                                          

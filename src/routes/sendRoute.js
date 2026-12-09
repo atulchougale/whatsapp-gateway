@@ -65,7 +65,7 @@ try {
     const {
         recipient,
         message
-    } = req.body;
+    } = req.body || {};
 
     if (!recipient || !message) {
 
@@ -110,28 +110,24 @@ try {
 }
 catch (error) {
 
-    logger.error(
-        "Send Route Error.",
-        error
-    );
+    // Known errors carry their own status (400/401/409/503); anything
+    // else is internal and its details are only logged, not returned.
+    const statusCode = error.statusCode || 500;
 
-    if (error.message === "Token expired. Please login again.") {
-
-        return res.status(401).json({
-
-            success: false,
-
-            message: error.message
-
-        });
-
+    if (statusCode < 500) {
+        logger.warn(`Send request rejected (${statusCode}): ${error.message}`);
+    }
+    else {
+        logger.error("Send Route Error.", error);
     }
 
-    return res.status(500).json({
+    return res.status(statusCode).json({
 
         success: false,
 
-        message: error.message
+        message: statusCode === 500
+            ? "Failed to send WhatsApp message."
+            : error.message
 
     });
 
