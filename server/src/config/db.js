@@ -3,9 +3,9 @@ const mongoose = require("mongoose");
 const env = require("./env");
 const logger = require("./logger");
 
-// Strip query operators ($gt, $ne, ...) from filter values built from user
-// input: blocks NoSQL injection even if a value slips past validation.
-mongoose.set("sanitizeFilter", true);
+// NoSQL injection is blocked before queries are built: every input is
+// validated by zod (scalars only) and middlewares/noOperators.js rejects
+// any request key starting with "$" or containing ".".
 mongoose.set("strictQuery", true);
 
 async function connectDB(uri) {

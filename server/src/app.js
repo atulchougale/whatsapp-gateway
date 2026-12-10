@@ -4,11 +4,16 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const env = require("./config/env");
 const { apiLimiter } = require("./middlewares/rateLimit");
+const noOperators = require("./middlewares/noOperators");
 const { notFound, errorHandler } = require("./middlewares/errorHandler");
 
 const authRoutes = require("./modules/auth/auth.routes");
 const meRoutes = require("./modules/me/me.routes");
 const adminAuthRoutes = require("./modules/adminAuth/adminAuth.routes");
+const publicRoutes = require("./modules/public/public.routes");
+const billingRoutes = require("./modules/billing/billing.routes");
+const adminRoutes = require("./modules/admin/admin.routes");
+const razorpayWebhook = require("./modules/webhooks/razorpayWebhook");
 
 const app = express();
 
@@ -34,8 +39,12 @@ app.use(
   }),
 );
 
+// Webhooks need the raw body for signature checks: before express.json().
+app.use("/api/webhooks", razorpayWebhook);
+
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
+app.use(noOperators);
 
 app.use("/api", apiLimiter);
 
@@ -52,6 +61,9 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/admin/auth", adminAuthRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api", publicRoutes);
+app.use("/api", billingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

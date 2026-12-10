@@ -2,6 +2,7 @@ const env = require("./config/env");
 const logger = require("./config/logger");
 const { connectDB, disconnectDB } = require("./config/db");
 const app = require("./app");
+const subscriptionJobs = require("./jobs/subscriptionJobs");
 
 let server;
 let shuttingDown = false;
@@ -12,6 +13,9 @@ async function start() {
   server = app.listen(env.PORT, () => {
     logger.info(`${env.APP_NAME} API listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
+
+  // Hourly: expire ended plans, send expiry reminders.
+  subscriptionJobs.start();
 }
 
 async function shutdown(signal) {
@@ -24,6 +28,7 @@ async function shutdown(signal) {
   force.unref();
 
   try {
+    subscriptionJobs.stop();
     if (server) {
       await new Promise((resolve) => {
         server.close(resolve);

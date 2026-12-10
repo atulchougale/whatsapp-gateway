@@ -11,6 +11,9 @@ process.env.JWT_CHALLENGE_SECRET = "c".repeat(48);
 process.env.OTP_SECRET = "o".repeat(48);
 process.env.ENCRYPTION_KEY = "1".repeat(64);
 process.env.SMTP_HOST = "";
+process.env.RAZORPAY_KEY_ID = "rzp_test_unit";
+process.env.RAZORPAY_KEY_SECRET = "unit_test_key_secret";
+process.env.RAZORPAY_WEBHOOK_SECRET = "unit_test_webhook_secret";
 
 let mongod;
 
@@ -44,4 +47,26 @@ function refreshCookie(res, name = "wg_rt") {
   return raw ? raw.split(";")[0] : null;
 }
 
-module.exports = { setup, teardown, clearDb, refreshCookie };
+let seq = 0;
+
+// Creates an active user (or admin) directly and returns it with a token.
+async function makeAccount(role = "user", extra = {}) {
+  const User = require("../src/models/User");
+  const { signAccessToken } = require("../src/services/tokenService");
+  seq += 1;
+
+  const user = await User.create({
+    name: `${role} ${seq}`,
+    mobile: `9190000${String(seq).padStart(5, "0")}`,
+    email: `${role}${seq}@example.com`,
+    passwordHash: "x",
+    role,
+    status: "active",
+    mobileVerified: true,
+    ...extra,
+  });
+
+  return { user, token: signAccessToken(user), auth: { Authorization: `Bearer ${signAccessToken(user)}` } };
+}
+
+module.exports = { setup, teardown, clearDb, refreshCookie, makeAccount };
