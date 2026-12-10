@@ -1,0 +1,77 @@
+Privacy Policy
+
+This policy explains what personal data {{appName}}, operated by {{businessName}}, India ("we"), collects, why, how long we keep it, and your rights. It is written to meet the Information Technology Act, 2000 and the Digital Personal Data Protection Act, 2023.
+
+1. Data we collect
+
+Account data: your name, mobile number, email address and password. Passwords are stored only as a one-way hash; we cannot read them.
+
+WhatsApp connection data: the login keys of the WhatsApp device you link, needed to keep it connected. They are stored encrypted.
+
+Message data: for each message, the recipient's number, type (text, image, document etc.), status and times (queued, sent, delivered, read). The text and files of your messages are stored encrypted only until the message is sent or fails, and are then deleted.
+
+Incoming messages: if you set up a webhook, messages your customers send to your number are passed to your webhook immediately. We do not store their content.
+
+Payment data: plan, amount, coupon, Razorpay order and payment IDs, and receipt numbers. Card, UPI and bank details are handled by Razorpay and never reach us.
+
+Technical and security data: IP address, browser type, login times and a record of important account actions (for example logins, password changes, payments, API token changes), used to protect your account and investigate misuse.
+
+2. Why we use it
+
+- to create and secure your account and verify your mobile number;
+- to send your messages and report their status to you;
+- to process payments, issue receipts and meet tax and accounting duties;
+- to send service messages (verification codes, plan expiry reminders) by WhatsApp or email;
+- to prevent spam, fraud and abuse, and to keep the Service working.
+
+We do not sell your data, and we do not use your messages or your customers' numbers for our own marketing.
+
+3. How long we keep it
+
+- Message text and files: deleted once sent or failed.
+- Message records (number, status, times): 90 days.
+- Webhook delivery records: 30 days; their content is deleted once delivered.
+- Verification codes: up to 1 hour.
+- WhatsApp login keys: until you unlink the device, or 30 days after your plan expires.
+- Account, payment and receipt records: while your account is open, and afterwards as long as tax and accounting law requires (currently up to 8 years for payment records).
+- Security logs: as long as needed for security and legal purposes.
+
+4. Who we share it with
+
+- Razorpay, to process payments.
+- WhatsApp, which receives your messages in order to deliver them, under its own privacy policy.
+- Our hosting, database and email providers, who process data only on our instructions.
+- Your own webhook URLs, when you configure them.
+- Authorities, when required by law or to protect rights and safety.
+
+Some of these providers may store data outside India, with safeguards required by law.
+
+5. Security
+
+Data is sent over HTTPS. Message content, WhatsApp keys, webhook secrets and authenticator secrets are encrypted at rest. API tokens are shown once and stored only as a hash. Access to admin functions needs a password and a second step. No system is completely secure, but we work to protect your data and will tell you and the authorities about a breach where the law requires.
+
+6. Your customers' data
+
+When you send messages through {{appName}}, you decide whom to message and what to send; you are responsible for having their consent. We process their numbers and messages only on your behalf to provide the Service.
+
+7. Your rights
+
+You can see and update your profile in your dashboard. You can ask us for a summary of your data, to correct it, or to delete your account and data (except records we must keep by law). You can withdraw consent by closing your account. Contact us using the details below; we will reply within 30 days.
+
+8. Cookies
+
+We use one essential cookie to keep you logged in securely. We do not use advertising or tracking cookies.
+
+9. Children
+
+The Service is not meant for anyone under 18, and we do not knowingly collect their data.
+
+10. Grievance Officer
+
+Name: {{grievanceOfficerName}}
+Email: {{grievanceOfficerEmail}}
+Address: {{businessAddress}}
+
+11. Changes
+
+We may update this policy. The date at the top shows the latest version; significant changes will be notified to you.

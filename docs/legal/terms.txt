@@ -1,0 +1,90 @@
+Terms of Service
+
+These Terms of Service ("Terms") govern your use of {{appName}} (the "Service"), operated by {{businessName}}, India ("we", "us", "our"). By creating an account or using the Service you agree to these Terms. If you do not agree, do not use the Service.
+
+1. What the Service does
+
+{{appName}} lets you send WhatsApp messages from your own software through an API, using your own WhatsApp number linked as a device (the same way WhatsApp Web is linked). Messages are sent from your number, in your name.
+
+{{appName}} is an independent service. It is not made, endorsed or supported by WhatsApp LLC or Meta Platforms, Inc. "WhatsApp" is a trademark of its owner and is used here only to describe what the Service works with.
+
+2. Your account
+
+You must be at least 18 years old and able to enter into a contract under Indian law.
+
+You must register with a mobile number you own and use on WhatsApp. Only that number can be linked to your account.
+
+You are responsible for keeping your password and API tokens secret, and for everything done with your account or tokens. Tell us at once if you think they have been misused.
+
+The information you give us must be true and kept up to date.
+
+3. Acceptable use
+
+You may send messages only to people who have agreed to receive them from you (for example customers who gave you their number for order updates, appointments, OTPs or support).
+
+You must not use the Service to:
+- send spam, unsolicited bulk or marketing messages, or messages to purchased or scraped number lists;
+- send anything illegal, fraudulent, misleading, abusive, threatening, obscene, or that infringes anyone's rights;
+- impersonate any person or organisation, or send phishing or malware;
+- break WhatsApp's own terms and policies, or any Indian law, including the Information Technology Act, 2000 and the rules made under it, and TRAI regulations;
+- attempt to bypass the Service's limits, attack or overload it, or access other users' data.
+
+We may suspend or close an account that breaks these rules, with or without notice, and without refund.
+
+4. WhatsApp account risk
+
+WhatsApp may limit, temporarily block or permanently ban a number for reasons we do not control, including how and to whom you send messages. The Service uses pacing and daily limits to lower this risk, but cannot remove it. You use your number with the Service at your own risk. We are not responsible for any ban, restriction or loss of your WhatsApp account, chats or contacts, and no refund is due because of such action by WhatsApp.
+
+5. Plans, trial and payment
+
+Plans, their duration, limits and prices are shown on our pricing page. Prices are in Indian Rupees and exclude GST unless stated; applicable taxes are added at checkout.
+
+Payments are processed by Razorpay. We do not see or store your card, UPI or bank details.
+
+Plans are prepaid for a fixed period and do not renew automatically. If you buy a plan while another is active, the new plan starts when the current one ends.
+
+The free trial is available once per mobile number, is limited to text messages and to a total number of messages shown on the pricing page.
+
+Coupons are subject to the conditions shown when they are applied and may be withdrawn at any time.
+
+Refunds are covered by our Refund & Cancellation Policy.
+
+6. When a plan ends
+
+When your plan expires, sending and API access stop and your WhatsApp connection is paused. If you do not renew within 30 days, the linked device is logged out and its saved login is deleted; you will need to scan the QR code again after renewing.
+
+7. Service availability
+
+We aim to keep the Service available at all times but do not guarantee that it will be uninterrupted or error-free, or that every message will be delivered. Delivery depends on WhatsApp, the recipient's phone and networks outside our control. We may carry out maintenance and change or improve features.
+
+8. Your content and data
+
+You own the content of the messages you send. You give us permission to process it only to deliver it. Message text and files are deleted from our systems once the message has been sent or has failed. How we handle personal data is explained in our Privacy Policy.
+
+You are responsible for having a lawful basis and any consent needed to send messages to your recipients and to process their numbers.
+
+9. Limitation of liability
+
+To the extent permitted by law, the Service is provided "as is". We are not liable for any indirect, incidental, special or consequential loss, or for loss of profits, business, data or goodwill.
+
+Our total liability for any claim relating to the Service is limited to the amount you paid us in the three months before the event giving rise to the claim.
+
+10. Indemnity
+
+You agree to compensate us for any claim, loss or expense (including reasonable legal fees) arising from your messages, your breach of these Terms, or your breach of any law or third-party right.
+
+11. Ending your use
+
+You may stop using the Service at any time and ask us to delete your account. We may suspend or end your access if you breach these Terms, if required by law, or if we discontinue the Service (in which case we will refund the unused part of any active paid plan).
+
+12. Changes to these Terms
+
+We may update these Terms. The date at the top shows the latest version. If a change is significant we will tell you by email, WhatsApp or a notice in your dashboard. Continuing to use the Service after a change means you accept it.
+
+13. Governing law
+
+These Terms are governed by the laws of India. Courts at {{jurisdiction}} have exclusive jurisdiction over any dispute.
+
+14. Contact
+
+Questions about these Terms: see our Contact page.

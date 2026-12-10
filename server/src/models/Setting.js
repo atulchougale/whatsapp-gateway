@@ -17,6 +17,14 @@ const settingSchema = new mongoose.Schema(
     supportEmail: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" },
     supportPhone: { type: String, trim: true, maxlength: 20, default: "" },
 
+    // Used in the legal pages ({{tokens}}).
+    brandName: { type: String, trim: true, maxlength: 60, default: "" },
+    jurisdiction: { type: String, trim: true, maxlength: 120, default: "" },
+    grievanceOfficerName: { type: String, trim: true, maxlength: 120, default: "" },
+    grievanceOfficerEmail: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" },
+    supportHours: { type: String, trim: true, maxlength: 120, default: "" },
+    refundWindowDays: { type: Number, min: 0, max: 365, default: 7 },
+
     receiptPrefix: { type: String, trim: true, uppercase: true, maxlength: 10, default: "WG" },
     receiptCounter: { type: Number, default: 0 },
   },
@@ -45,6 +53,8 @@ settingSchema.methods.toPublic = function toPublic() {
     businessName: this.businessName,
     supportEmail: this.supportEmail,
     supportPhone: this.supportPhone,
+    businessAddress: this.businessAddress,
+    supportHours: this.supportHours,
   };
 };
 

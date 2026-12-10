@@ -1,0 +1,21 @@
+Contact us
+
+We are happy to help with questions about your account, plans, payments, refunds or the API. Our business details are at the bottom of this page.
+
+1. Support
+
+Email us at {{supportEmail}} or call {{supportPhone}} during our support hours ({{supportHours}}). We usually reply within one working day.
+
+2. Before you write
+
+Please include your registered mobile number, and for payment questions the receipt number shown in Billing.
+
+We will never ask for your password, OTP or API token. Do not share them with anyone, including someone claiming to be from {{appName}}.
+
+3. Payments and refunds
+
+For a failed or duplicate payment, write to us within {{refundWindowDays}} days with your receipt number. See our Refund & Cancellation Policy for details.
+
+4. Grievance Officer
+
+Complaints about privacy, data or content can be sent to our Grievance Officer, {{grievanceOfficerName}}, at {{grievanceOfficerEmail}}. We acknowledge complaints within 24 hours and resolve them within 15 days.

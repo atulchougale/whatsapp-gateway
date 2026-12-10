@@ -322,11 +322,12 @@ export function Settings() {
     setBusy(true);
     setErr(null);
     setMsg(null);
-    const { gstEnabled, gstRate, gstin, businessName, businessAddress, supportEmail, supportPhone, receiptPrefix } = form;
+    const { gstEnabled, gstRate, gstin, businessName, businessAddress, supportEmail, supportPhone, receiptPrefix, brandName, jurisdiction, grievanceOfficerName, grievanceOfficerEmail, supportHours, refundWindowDays } = form;
     try {
       const r = await adminApi("/admin/settings", {
         method: "PATCH",
-        body: { gstEnabled: !!gstEnabled, gstRate: Number(gstRate), gstin: gstin || "", businessName: businessName || "", businessAddress: businessAddress || "", supportEmail: supportEmail || "", supportPhone: supportPhone || "", receiptPrefix: receiptPrefix || "WG" },
+        body: { gstEnabled: !!gstEnabled, gstRate: Number(gstRate), gstin: gstin || "", businessName: businessName || "", businessAddress: businessAddress || "", supportEmail: supportEmail || "", supportPhone: supportPhone || "", receiptPrefix: receiptPrefix || "WG",
+          brandName: brandName || "", jurisdiction: jurisdiction || "", grievanceOfficerName: grievanceOfficerName || "", grievanceOfficerEmail: grievanceOfficerEmail || "", supportHours: supportHours || "", refundWindowDays: Number(refundWindowDays || 0) },
       });
       setForm(r.data.settings);
       setMsg("Settings saved.");
@@ -356,6 +357,18 @@ export function Settings() {
           </div>
           <Field label="Business address" error={fieldError(err, "businessAddress")}><Textarea rows={2} value={form.businessAddress || ""} onChange={set("businessAddress")} maxLength={400} /></Field>
           <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
+            <legend className="px-1 text-sm font-medium text-slate-700">Legal pages details</legend>
+            <p className="text-xs text-slate-500">Filled into the legal pages wherever their text uses the matching {"{{token}}"}.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Brand name" hint="Shown as {{appName}}; avoid the word WhatsApp" error={fieldError(err, "brandName")}><Input value={form.brandName || ""} onChange={set("brandName")} maxLength={60} /></Field>
+              <Field label="Courts at (city, state)" hint="e.g. Pune, Maharashtra" error={fieldError(err, "jurisdiction")}><Input value={form.jurisdiction || ""} onChange={set("jurisdiction")} maxLength={120} /></Field>
+              <Field label="Support hours" hint="e.g. Mon–Sat, 10 am – 6 pm IST" error={fieldError(err, "supportHours")}><Input value={form.supportHours || ""} onChange={set("supportHours")} maxLength={120} /></Field>
+              <Field label="Grievance officer name" error={fieldError(err, "grievanceOfficerName")}><Input value={form.grievanceOfficerName || ""} onChange={set("grievanceOfficerName")} maxLength={120} /></Field>
+              <Field label="Grievance officer email" error={fieldError(err, "grievanceOfficerEmail")}><Input type="email" value={form.grievanceOfficerEmail || ""} onChange={set("grievanceOfficerEmail")} /></Field>
+              <Field label="Refund request window (days)" error={fieldError(err, "refundWindowDays")}><Input type="number" min={0} max={365} value={form.refundWindowDays ?? 7} onChange={set("refundWindowDays")} /></Field>
+            </div>
+          </fieldset>
+          <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
             <legend className="px-1 text-sm font-medium text-slate-700">GST</legend>
             <Check label="Charge GST on payments (tax invoice)" checked={form.gstEnabled} onChange={(v) => setForm({ ...form, gstEnabled: v })} />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -366,66 +379,6 @@ export function Settings() {
           </fieldset>
           <Button type="submit" loading={busy}>Save settings</Button>
         </form>
-      </Card>
-    </>
-  );
-}
-
-/* ─── Legal pages ─────────────────────────────────────── */
-
-const PAGE_LABEL = { terms: "Terms of service", privacy: "Privacy policy", refund: "Refund policy", contact: "Contact" };
-
-export function Pages() {
-  const { data, loading, error, reload } = useAdminApi("/admin/pages");
-  const [slug, setSlug] = useState("terms");
-  const [form, setForm] = useState({ title: "", content: "" });
-  const [msg, setMsg] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const p = data?.pages.find((x) => x.slug === slug);
-    setForm({ title: p?.title || PAGE_LABEL[slug], content: p?.content || "" });
-    setMsg(null);
-  }, [data, slug]);
-
-  async function save(e) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await adminApi(`/admin/pages/${slug}`, { method: "PUT", body: form });
-      setMsg({ ok: true, text: "Page published." });
-      reload(true);
-    } catch (e2) {
-      setMsg({ ok: false, text: e2.message });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const current = data?.pages.find((x) => x.slug === slug);
-
-  return (
-    <>
-      <PageHeader title="Legal pages" subtitle="Razorpay requires terms, privacy, refund and contact pages on your website." />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {Object.entries(PAGE_LABEL).map(([s, l]) => (
-          <button key={s} type="button" onClick={() => setSlug(s)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ${slug === s ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300"}`}>
-            {l}{!data?.pages.some((p) => p.slug === s) && " •"}
-          </button>
-        ))}
-      </div>
-      <Card title={PAGE_LABEL[slug]} action={<a href={`/${slug}`} target="_blank" rel="noreferrer" className="text-sm text-brand-700 hover:underline">View page ↗</a>}>
-        {error && <Alert type="error">{error.message}</Alert>}
-        {loading ? <Loading /> : (
-          <form onSubmit={save} className="space-y-4">
-            {msg && <Alert type={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
-            <Field label="Title"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={120} required /></Field>
-            <Field label="Text" hint={`Plain text. Blank lines start a new paragraph. ${current ? `Last updated ${date(current.updatedAt)}.` : "Not published yet."}`}>
-              <Textarea rows={16} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} maxLength={50000} />
-            </Field>
-            <Button type="submit" loading={busy}>Publish</Button>
-          </form>
-        )}
       </Card>
     </>
   );

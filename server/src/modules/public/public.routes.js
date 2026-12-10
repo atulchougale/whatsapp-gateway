@@ -2,6 +2,7 @@ const express = require("express");
 const { z } = require("zod");
 const Plan = require("../../models/Plan");
 const Page = require("../../models/Page");
+const pageService = require("../../services/pageService");
 const Setting = require("../../models/Setting");
 const validate = require("../../middlewares/validate");
 const AppError = require("../../utils/AppError");
@@ -37,7 +38,7 @@ router.get(
     const page = await Page.findOne({ slug: req.params.slug });
     if (!page) throw AppError.notFound("Page not found.");
 
-    res.json({ success: true, data: { slug: page.slug, title: page.title, content: page.content, updatedAt: page.updatedAt } });
+    res.json({ success: true, data: pageService.toPublic(page, await Setting.get()) });
   },
 );
 

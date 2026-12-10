@@ -18,12 +18,24 @@ export function LegalPage({ slug: fixed }) {
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
           <h1 className="text-2xl font-bold text-slate-900">{data.title}</h1>
           <p className="mt-1 text-xs text-slate-500">Last updated {date(data.updatedAt)}</p>
-          <div className="mt-6 whitespace-pre-line leading-7 text-slate-700">{data.content}</div>
+          {data.content && <div className="mt-6 whitespace-pre-line leading-7 text-slate-700">{data.content}</div>}
+          {data.sections?.length > 0 && (
+            <ol className="mt-8 space-y-7">
+              {data.sections.map((sec, i) => (
+                <li key={i} id={`section-${i + 1}`}>
+                  <h2 className="text-lg font-semibold text-slate-900">{i + 1}. {sec.heading}</h2>
+                  <div className="mt-2 whitespace-pre-line leading-7 text-slate-700">{sec.body}</div>
+                </li>
+              ))}
+            </ol>
+          )}
           {slug === "contact" && settings && (
-            <div className="mt-6 space-y-1 text-sm text-slate-700">
+            <div className="mt-8 space-y-1 rounded-xl bg-slate-50 p-5 text-sm text-slate-700">
               {settings.businessName && <p className="font-medium">{settings.businessName}</p>}
               {settings.supportEmail && <p>Email: {settings.supportEmail}</p>}
               {settings.supportPhone && <p>Phone: {settings.supportPhone}</p>}
+              {settings.businessAddress && <p className="whitespace-pre-line">Address: {settings.businessAddress}</p>}
+              {settings.supportHours && <p>Support hours: {settings.supportHours}</p>}
             </div>
           )}
         </article>

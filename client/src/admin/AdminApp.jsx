@@ -5,7 +5,8 @@ import AdminLogin from "./AdminLogin";
 import Dashboard from "./pages/Dashboard";
 import { UserDetail, Users } from "./pages/Users";
 import { Audit, Messages, Payments, Sessions, Subscriptions, Webhooks } from "./pages/Lists";
-import { Coupons, Pages, Plans, Security, Settings } from "./pages/Config";
+import { Coupons, Plans, Security, Settings } from "./pages/Config";
+import Pages from "./pages/LegalPages";
 
 // Loaded only when someone opens /admin (separate bundle chunk).
 export default function AdminApp() {

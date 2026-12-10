@@ -1,0 +1,39 @@
+Refund & Cancellation Policy
+
+This policy applies to plans bought on {{appName}}, operated by {{businessName}}.
+
+1. Delivery of the service
+
+{{appName}} is an online service; nothing is shipped. A paid plan is activated on your account immediately after successful payment, and you can link WhatsApp and send messages straight away. A receipt is available in Billing.
+
+2. Try before you buy
+
+A free trial is available so you can check that the Service works with your number and software before paying. We recommend using it first.
+
+3. Cancellation
+
+Plans are one-time prepaid purchases for a fixed period and do not renew automatically, so there is no subscription to cancel. You can simply stop using the Service; your plan stays active until its end date.
+
+4. When you can get a refund
+
+- Duplicate payment: if you were charged twice for the same order, the extra payment is refunded in full.
+- Payment taken but plan not activated: if money was deducted but your plan did not activate and we cannot activate it, you get a full refund.
+- Service not usable because of us: if, within {{refundWindowDays}} days of purchase, you could not send any message because of a fault on our side that we could not fix, you get a full refund. This does not apply to problems caused by WhatsApp restrictions or bans, your phone, your network or your own software.
+- Service discontinued: if we stop providing the Service, we refund the unused part of your active paid plan.
+
+5. When refunds are not given
+
+- for the used or unused part of a plan after it has been activated and used, except as listed above;
+- if your account was suspended or closed for breaking our Terms of Service (for example spam);
+- if WhatsApp limits or bans your number;
+- for the free trial or plans activated with a 100% coupon.
+
+6. How to ask for a refund
+
+Contact us within {{refundWindowDays}} days of the payment using the details on our Contact page, with your registered mobile number and the receipt number. We reply within 3 working days.
+
+Approved refunds are sent through Razorpay to the original payment method within 5–7 working days; your bank may take longer to show it.
+
+7. Disputes
+
+If you have a problem with a payment, please contact us first so we can fix it quickly.

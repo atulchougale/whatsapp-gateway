@@ -115,16 +115,41 @@ const settings = z
     supportEmail: z.union([z.literal(""), v.email]),
     supportPhone: z.string().trim().max(20),
     receiptPrefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,10}$/),
+    brandName: z.string().trim().max(60),
+    jurisdiction: z.string().trim().max(120),
+    grievanceOfficerName: z.string().trim().max(120),
+    grievanceOfficerEmail: z.union([z.literal(""), v.email]),
+    supportHours: z.string().trim().max(120),
+    refundWindowDays: z.number().int().min(0).max(365),
   })
   .partial()
   .strict()
   .refine((b) => Object.keys(b).length, "Nothing to update.");
 
 const page = z
-  .object({ title: z.string().trim().min(2).max(120), content: z.string().max(50000) })
+  .object({ title: z.string().trim().min(2).max(120), content: z.string().max(20000) })
   .strict();
 
 const pageSlug = z.object({ slug: z.enum(Page.PAGE_SLUGS) }).strict();
+const sectionParams = z.object({ slug: z.enum(Page.PAGE_SLUGS), sectionId: v.objectId }).strict();
+
+const sectionFields = {
+  heading: z.string().trim().min(1, "Heading is required.").max(200),
+  body: z.string().trim().min(1, "Text is required.").max(10000),
+};
+
+// position: where to insert (0 = first); default is at the end.
+const sectionCreate = z
+  .object({ ...sectionFields, position: z.number().int().min(0).max(Page.MAX_SECTIONS).optional() })
+  .strict();
+
+const sectionUpdate = z
+  .object(sectionFields)
+  .partial()
+  .strict()
+  .refine((b) => Object.keys(b).length, "Nothing to update.");
+
+const sectionOrder = z.object({ ids: z.array(v.objectId).max(Page.MAX_SECTIONS) }).strict();
 const idParam = z.object({ id: v.objectId }).strict();
 
 module.exports = {
@@ -137,6 +162,10 @@ module.exports = {
   settings,
   page,
   pageSlug,
+  sectionParams,
+  sectionCreate,
+  sectionUpdate,
+  sectionOrder,
   idParam,
   paging,
   grant: z.object({ planId: v.objectId, days: z.number().int().min(1).max(3650).optional(), note: z.string().trim().max(200).optional() }).strict(),

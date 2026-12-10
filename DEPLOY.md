@@ -59,6 +59,7 @@ WhatsApp logins and authenticator secrets cannot be read.
 ```sh
 npm run seed:admin --prefix server    # asks for mobile, name, password; prints the authenticator QR
 npm run seed:plans --prefix server
+npm run seed:pages --prefix server    # legal pages from docs/legal/*.txt; edit later in Admin → Legal pages
 ```
 
 Locked out? `npm run seed:admin --prefix server -- --reset-password` or

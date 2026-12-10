@@ -6,6 +6,7 @@ const Payment = require("../../models/Payment");
 const Subscription = require("../../models/Subscription");
 const Setting = require("../../models/Setting");
 const Page = require("../../models/Page");
+const pageService = require("../../services/pageService");
 const AuditLog = require("../../models/AuditLog");
 const AppError = require("../../utils/AppError");
 const validate = require("../../middlewares/validate");
@@ -293,19 +294,82 @@ router.patch("/settings", validate({ body: s.settings }), async (req, res) => {
 /* ─── Pages ─────────────────────────────────────────────── */
 
 router.get("/pages", async (req, res) => {
-  const pages = await Page.find().sort({ slug: 1 });
-  res.json({ success: true, data: { pages: pages.map((p) => ({ slug: p.slug, title: p.title, content: p.content, updatedAt: p.updatedAt })) } });
+  const [pages, settings] = await Promise.all([Page.find().sort({ slug: 1 }), Setting.get()]);
+  res.json({ success: true, data: { pages: pages.map(pageService.toAdmin), tokens: pageService.tokenValues(settings) } });
 });
 
+// Title and intro text.
 router.put("/pages/:slug", validate({ params: s.pageSlug, body: s.page }), async (req, res) => {
-  const page = await Page.findOneAndUpdate(
-    { slug: req.params.slug },
-    { ...req.body, updatedBy: req.user._id },
-    { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
-  );
+  const page = await pageService.getOrCreate(req.params.slug);
+  Object.assign(page, req.body, { updatedBy: req.user._id });
+  await page.save();
 
   await audit(req, { action: "page.update", targetType: "page", targetId: page.slug });
-  res.json({ success: true, data: { page: { slug: page.slug, title: page.title, content: page.content, updatedAt: page.updatedAt } } });
+  res.json({ success: true, data: { page: pageService.toAdmin(page) } });
+});
+
+router.post("/pages/:slug/sections", validate({ params: s.pageSlug, body: s.sectionCreate }), async (req, res) => {
+  const page = await pageService.getOrCreate(req.params.slug);
+  if (page.sections.length >= Page.MAX_SECTIONS) {
+    throw AppError.badRequest(`A page can have at most ${Page.MAX_SECTIONS} sections.`, "TOO_MANY_SECTIONS");
+  }
+
+  const { position, ...fields } = req.body;
+  const at = position === undefined ? page.sections.length : Math.min(position, page.sections.length);
+  page.sections.splice(at, 0, fields);
+  page.updatedBy = req.user._id;
+  await page.save();
+
+  await audit(req, { action: "page.section_add", targetType: "page", targetId: page.slug, meta: { heading: fields.heading.slice(0, 80) } });
+  res.status(201).json({ success: true, data: { page: pageService.toAdmin(page) } });
+});
+
+async function findSection(req) {
+  const page = await Page.findOne({ slug: req.params.slug });
+  const section = page?.sections.id(req.params.sectionId);
+  if (!section) throw AppError.notFound("Section not found.");
+  return { page, section };
+}
+
+router.patch("/pages/:slug/sections/:sectionId", validate({ params: s.sectionParams, body: s.sectionUpdate }), async (req, res) => {
+  const { page, section } = await findSection(req);
+  Object.assign(section, req.body);
+  page.updatedBy = req.user._id;
+  await page.save();
+
+  await audit(req, { action: "page.section_update", targetType: "page", targetId: page.slug, meta: { heading: section.heading.slice(0, 80) } });
+  res.json({ success: true, data: { page: pageService.toAdmin(page) } });
+});
+
+router.delete("/pages/:slug/sections/:sectionId", validate({ params: s.sectionParams }), async (req, res) => {
+  const { page, section } = await findSection(req);
+  const heading = section.heading;
+  section.deleteOne();
+  page.updatedBy = req.user._id;
+  await page.save();
+
+  await audit(req, { action: "page.section_delete", targetType: "page", targetId: page.slug, meta: { heading: heading.slice(0, 80) } });
+  res.json({ success: true, data: { page: pageService.toAdmin(page) } });
+});
+
+// New order: every current section id exactly once.
+router.put("/pages/:slug/sections-order", validate({ params: s.pageSlug, body: s.sectionOrder }), async (req, res) => {
+  const page = await Page.findOne({ slug: req.params.slug });
+  if (!page) throw AppError.notFound("Page not found.");
+
+  const { ids } = req.body;
+  const current = page.sections.map((x) => x._id.toString());
+  if (ids.length !== current.length || new Set(ids).size !== ids.length || !ids.every((id) => current.includes(id))) {
+    throw AppError.conflict("The page changed meanwhile. Reload and try again.", "ORDER_MISMATCH");
+  }
+
+  const byId = new Map(page.sections.map((x) => [x._id.toString(), x.toObject()]));
+  page.sections = ids.map((id) => byId.get(id));
+  page.updatedBy = req.user._id;
+  await page.save();
+
+  await audit(req, { action: "page.section_reorder", targetType: "page", targetId: page.slug });
+  res.json({ success: true, data: { page: pageService.toAdmin(page) } });
 });
 
 /* ─── Audit logs ────────────────────────────────────────── */
