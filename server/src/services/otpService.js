@@ -72,7 +72,7 @@ async function issueOtp({ purpose, mobile, email }) {
       windowStartedAt,
       expiresAt: new Date(now.getTime() + OTP_TTL_MS),
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 
   if (env.isTest) {

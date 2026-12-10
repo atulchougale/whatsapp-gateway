@@ -69,7 +69,7 @@ async function endpointFailed(endpoint, error) {
   const updated = await WebhookEndpoint.findOneAndUpdate(
     { _id: endpoint._id },
     { $inc: { consecutiveFailures: 1 }, $set: { lastFailureAt: new Date(), lastError: String(error).slice(0, 200) } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (updated && updated.isActive && updated.consecutiveFailures >= DISABLE_AFTER) {
@@ -196,7 +196,7 @@ async function tick() {
       const d = await WebhookDelivery.findOneAndUpdate(
         { status: "pending", nextAttemptAt: { $lte: new Date() } },
         { $set: { status: "sending", lockedAt: new Date() } },
-        { sort: { nextAttemptAt: 1 }, new: true },
+        { sort: { nextAttemptAt: 1 }, returnDocument: "after" },
       );
       if (!d) break;
       claimed.push(d);

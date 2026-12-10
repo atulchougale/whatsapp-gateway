@@ -184,6 +184,14 @@ describe("payments", () => {
     assert.equal(sub.body.data.upcoming.length, 1);
   });
 
+  test("receipt amount in words (Indian numbering)", () => {
+    const { amountInWords } = require("../src/services/receiptService");
+    assert.equal(amountInWords(269730), "Two Thousand Six Hundred Ninety-Seven Rupees and Thirty Paise Only");
+    assert.equal(amountInWords(100), "One Rupee Only");
+    assert.equal(amountInWords(1234567800), "One Crore Twenty-Three Lakh Forty-Five Thousand Six Hundred Seventy-Eight Rupees Only");
+    assert.equal(amountInWords(5), "Zero Rupees and Five Paise Only");
+  });
+
   test("receipt PDF: owner gets it, other users get 404", async () => {
     const { monthly } = await plans();
     const a = await makeAccount();

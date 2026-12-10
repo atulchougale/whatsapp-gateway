@@ -32,7 +32,7 @@ async function findActive(token) {
 }
 
 async function revoke(userId, tokenId) {
-  return ApiToken.findOneAndUpdate({ _id: tokenId, userId, revokedAt: null }, { revokedAt: new Date() }, { new: true });
+  return ApiToken.findOneAndUpdate({ _id: tokenId, userId, revokedAt: null }, { revokedAt: new Date() }, { returnDocument: "after" });
 }
 
 function listActive(userId) {

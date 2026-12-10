@@ -32,7 +32,7 @@ const settingSchema = new mongoose.Schema(
 );
 
 settingSchema.statics.get = async function get() {
-  return this.findOneAndUpdate({ key: "global" }, {}, { upsert: true, new: true, setDefaultsOnInsert: true });
+  return this.findOneAndUpdate({ key: "global" }, {}, { upsert: true, returnDocument: "after", setDefaultsOnInsert: true });
 };
 
 // Atomically reserves the next receipt number, e.g. "WG-2026-000042".
@@ -40,7 +40,7 @@ settingSchema.statics.nextReceiptNumber = async function nextReceiptNumber() {
   const s = await this.findOneAndUpdate(
     { key: "global" },
     { $inc: { receiptCounter: 1 } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 
   return `${s.receiptPrefix || "WG"}-${new Date().getFullYear()}-${String(s.receiptCounter).padStart(6, "0")}`;

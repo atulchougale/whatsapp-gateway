@@ -142,7 +142,7 @@ async function onReceipts(rec, updates) {
     const msg = await Message.findOneAndUpdate(
       { userId: rec.userId, waMessageId: key.id, [field]: null },
       { $set: { [field]: now } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!msg) continue;
 
@@ -522,7 +522,7 @@ async function ensureDoc(owner, user) {
       $setOnInsert: { owner, userId },
       ...(owner === "user" ? { $set: { expectedMobile: user.mobile } } : {}),
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 }
 

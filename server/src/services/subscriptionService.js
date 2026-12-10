@@ -68,7 +68,7 @@ async function activatePayment(paymentQuery, { razorpayPaymentId, eventId } = {}
       ...(razorpayPaymentId ? { razorpayPaymentId } : {}),
       ...(eventId ? { $addToSet: { processedEventIds: eventId } } : {}),
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!claimed) {
@@ -111,7 +111,7 @@ async function startTrial(user, plan) {
   const claimed = await User.findOneAndUpdate(
     { _id: user._id, trialUsed: false },
     { trialUsed: true },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!claimed || (await Subscription.exists({ userId: user._id }))) {
@@ -144,7 +144,7 @@ async function cancel(subscriptionId) {
   const sub = await Subscription.findOneAndUpdate(
     { _id: subscriptionId, status: "active" },
     { status: "cancelled", cancelledAt: new Date() },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!sub) throw AppError.notFound("Active subscription not found.");

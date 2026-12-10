@@ -144,7 +144,7 @@ async function rotateRefreshToken(raw, role, req) {
   const claimed = await RefreshToken.findOneAndUpdate(
     { _id: record._id, usedAt: null },
     { $set: { usedAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!claimed) return rotateRefreshToken(raw, role, req);
 

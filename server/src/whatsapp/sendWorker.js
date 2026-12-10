@@ -162,7 +162,7 @@ async function sendNext(userId) {
   const msg = await Message.findOneAndUpdate(
     { userId, status: "queued", notBefore: { $lte: new Date() } },
     { $set: { status: "sending", lockedAt: new Date() } },
-    { sort: { createdAt: 1 }, new: true },
+    { sort: { createdAt: 1 }, returnDocument: "after" },
   );
   if (!msg) return;
 
