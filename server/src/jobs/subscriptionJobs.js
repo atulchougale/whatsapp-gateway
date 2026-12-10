@@ -4,6 +4,7 @@ const Subscription = require("../models/Subscription");
 const User = require("../models/User");
 const subs = require("../services/subscriptionService");
 const { sendSystemMessage } = require("../services/notifyService");
+const wa = require("../whatsapp/sessionManager");
 
 const REMINDER_DAYS = [7, 3, 1];
 const HOUR_MS = 60 * 60 * 1000;
@@ -64,7 +65,10 @@ async function runOnce() {
   try {
     const expired = await subs.expireDue();
     const reminded = await sendExpiryReminders();
-    if (expired || reminded) logger.info({ expired, reminded }, "Subscription job run");
+    const whatsapp = await wa.enforceSubscriptions();
+    if (expired || reminded || whatsapp.paused || whatsapp.resumed || whatsapp.loggedOut) {
+      logger.info({ expired, reminded, whatsapp }, "Subscription job run");
+    }
   } catch (err) {
     logger.error({ err }, "Subscription job failed");
   }

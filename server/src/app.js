@@ -14,6 +14,9 @@ const publicRoutes = require("./modules/public/public.routes");
 const billingRoutes = require("./modules/billing/billing.routes");
 const adminRoutes = require("./modules/admin/admin.routes");
 const razorpayWebhook = require("./modules/webhooks/razorpayWebhook");
+const whatsappRoutes = require("./modules/whatsapp/whatsapp.routes");
+const adminWhatsappRoutes = require("./modules/admin/adminWhatsapp.routes");
+const apiV1Routes = require("./modules/apiV1/v1.routes");
 
 const app = express();
 
@@ -61,7 +64,10 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/admin/auth", adminAuthRoutes);
+app.use("/api/admin", adminWhatsappRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/whatsapp", whatsappRoutes);
+app.use("/api/v1", apiV1Routes);
 app.use("/api", publicRoutes);
 app.use("/api", billingRoutes);
 

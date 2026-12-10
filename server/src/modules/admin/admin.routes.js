@@ -13,6 +13,7 @@ const { requireAdmin } = require("../../middlewares/auth");
 const subs = require("../../services/subscriptionService");
 const tokens = require("../../services/tokenService");
 const { audit } = require("../../services/auditService");
+const wa = require("../../whatsapp/sessionManager");
 const s = require("./admin.validators");
 
 /*
@@ -201,6 +202,9 @@ router.patch("/users/:id/status", validate({ params: s.idParam, body: s.userStat
     await tokens.revokeAllForUser(user._id);
   }
   await user.save();
+
+  // A blocked user's WhatsApp stops at once; it resumes after unblocking.
+  if (req.body.status === "blocked") await wa.pauseUser(user._id, "Your account is blocked. Contact support.");
 
   await audit(req, { action: `user.${req.body.status === "blocked" ? "block" : "unblock"}`, targetType: "user", targetId: user._id, meta: { reason: req.body.reason } });
   res.json({ success: true, data: { user: user.toPublic() } });

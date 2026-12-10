@@ -3,6 +3,7 @@ const logger = require("./config/logger");
 const { connectDB, disconnectDB } = require("./config/db");
 const app = require("./app");
 const subscriptionJobs = require("./jobs/subscriptionJobs");
+const wa = require("./whatsapp/sessionManager");
 
 let server;
 let shuttingDown = false;
@@ -14,7 +15,10 @@ async function start() {
     logger.info(`${env.APP_NAME} API listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
 
-  // Hourly: expire ended plans, send expiry reminders.
+  // Reconnect saved WhatsApp logins (paused if the plan has expired).
+  wa.restoreAll().catch((err) => logger.error({ err: err.message }, "WhatsApp restore failed"));
+
+  // Hourly: expire ended plans, send expiry reminders, pause/resume WhatsApp.
   subscriptionJobs.start();
 }
 
@@ -29,6 +33,7 @@ async function shutdown(signal) {
 
   try {
     subscriptionJobs.stop();
+    wa.stopAll();
     if (server) {
       await new Promise((resolve) => {
         server.close(resolve);

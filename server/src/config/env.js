@@ -50,6 +50,12 @@ const schema = z.object({
   SMTP_PASS: z.string().default(""),
   SMTP_FROM: z.string().default(""),
 
+  // WhatsApp sessions
+  WA_PAIRING_TTL_MINUTES: z.coerce.number().int().min(1).max(15).default(5),
+  WA_MAX_PENDING_PAIRINGS: z.coerce.number().int().positive().default(20),
+  WA_MAX_TOKENS_PER_USER: z.coerce.number().int().positive().max(50).default(5),
+  WA_PAUSED_LOGOUT_DAYS: z.coerce.number().int().positive().default(30),
+
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
