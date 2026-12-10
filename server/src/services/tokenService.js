@@ -92,6 +92,9 @@ function verifyChallengeToken(token) {
   }
 }
 
+// A rotated refresh token may be presented again for this long (parallel tabs).
+const REUSE_GRACE_MS = 15 * 1000;
+
 async function issueRefreshToken(user, req, family = crypto.randomUUID()) {
   const cfg = ROLE_CONFIG[user.role];
   const raw = randomToken(48);
@@ -126,15 +129,26 @@ async function rotateRefreshToken(raw, role, req) {
   }
 
   if (record.usedAt) {
-    // Replay of a rotated token: assume theft, kill every session of this login.
+    // Two tabs (or a quick reload) can send the same cookie at once. A
+    // repeat within a few seconds is that race, not theft: allow it.
+    if (Date.now() - record.usedAt.getTime() <= REUSE_GRACE_MS) {
+      return record;
+    }
+    // Later replay of a rotated token: assume theft, kill every session of this login.
     await RefreshToken.updateMany({ family: record.family }, { revokedAt: new Date() });
     throw AppError.unauthorized("Session expired. Please log in again.", "REFRESH_REUSED");
   }
 
-  record.usedAt = new Date();
-  await record.save();
+  // Atomic: of two simultaneous first uses, exactly one sets usedAt here;
+  // the other sees it set and takes the grace path above on retry.
+  const claimed = await RefreshToken.findOneAndUpdate(
+    { _id: record._id, usedAt: null },
+    { $set: { usedAt: new Date() } },
+    { new: true },
+  );
+  if (!claimed) return rotateRefreshToken(raw, role, req);
 
-  return record;
+  return claimed;
 }
 
 async function revokeRefreshToken(raw) {

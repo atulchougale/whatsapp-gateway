@@ -412,4 +412,21 @@ describe("jobs", () => {
     assert.equal(await jobs.sendExpiryReminders(), 1);
     assert.equal(await jobs.sendExpiryReminders(), 0);
   });
+
+  test("checkouts interrupted before the Razorpay order are cleaned up; ones with an order are kept", async () => {
+    const { monthly } = await plans();
+    const { user } = await makeAccount();
+    const base = { userId: user._id, planId: monthly._id, planSnapshot: { name: "Monthly", durationDays: 30 }, amounts: { base: 99900, total: 99900 }, provider: "razorpay" };
+    const old = new Date(Date.now() - 2 * 3600e3);
+    const orphan = await Payment.create({ ...base, createdAt: old });
+    const withOrder = await Payment.create({ ...base, razorpayOrderId: "order_KeepMe12345", createdAt: old });
+    const fresh = await Payment.create({ ...base });
+    await Payment.collection.updateMany({ _id: { $in: [orphan._id, withOrder._id] } }, { $set: { createdAt: old } });
+
+    const jobs = require("../src/jobs/subscriptionJobs");
+    assert.equal(await jobs.removeOrphanPayments(), 1);
+    assert.equal(await Payment.exists({ _id: orphan._id }), null);
+    assert.ok(await Payment.exists({ _id: withOrder._id }));
+    assert.ok(await Payment.exists({ _id: fresh._id }));
+  });
 });

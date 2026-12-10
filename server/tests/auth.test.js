@@ -144,7 +144,9 @@ describe("sessions and refresh tokens", () => {
     const second = refreshCookie(r1);
     assert.notEqual(first, second);
 
-    // Replay the first (already used) token -> rejected, family revoked.
+    // Replay the first (already used) token after the grace window ->
+    // rejected, family revoked.
+    await require("../src/models/RefreshToken").updateMany({ usedAt: { $ne: null } }, { usedAt: new Date(Date.now() - 60e3) });
     const replay = await request(app).post("/api/auth/refresh").set("Cookie", first);
     assert.equal(replay.status, 401);
     assert.equal(replay.body.code, "REFRESH_REUSED");
@@ -152,6 +154,20 @@ describe("sessions and refresh tokens", () => {
     // The second token was in the same family, so it is dead too.
     const r2 = await request(app).post("/api/auth/refresh").set("Cookie", second);
     assert.equal(r2.status, 401);
+  });
+
+  test("two tabs refreshing at the same moment both stay logged in", async () => {
+    const ver = await registerAndVerify();
+    const cookie = refreshCookie(ver);
+    const [a, b] = await Promise.all([
+      request(app).post("/api/auth/refresh").set("Cookie", cookie),
+      request(app).post("/api/auth/refresh").set("Cookie", cookie),
+    ]);
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    // Both new tokens keep working.
+    await request(app).post("/api/auth/refresh").set("Cookie", refreshCookie(a)).expect(200);
+    await request(app).post("/api/auth/refresh").set("Cookie", refreshCookie(b)).expect(200);
   });
 
   test("refresh from a foreign origin is refused", async () => {

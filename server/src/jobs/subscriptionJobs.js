@@ -2,6 +2,7 @@ const env = require("../config/env");
 const logger = require("../config/logger");
 const Subscription = require("../models/Subscription");
 const User = require("../models/User");
+const Payment = require("../models/Payment");
 const subs = require("../services/subscriptionService");
 const { sendSystemMessage } = require("../services/notifyService");
 const wa = require("../whatsapp/sessionManager");
@@ -61,8 +62,26 @@ async function sendExpiryReminders(now = new Date()) {
   return sent;
 }
 
+/*
+ A checkout interrupted between saving the payment and creating the
+ Razorpay order (server restart, network) leaves a record with no order.
+ It can never be paid, so it is removed. Records WITH an order are kept:
+ Razorpay may still confirm them later by webhook.
+*/
+async function removeOrphanPayments(now = new Date()) {
+  const r = await Payment.deleteMany({
+    status: "created",
+    provider: "razorpay",
+    razorpayOrderId: { $in: [null, ""] },
+    createdAt: { $lt: new Date(now.getTime() - HOUR_MS) },
+  });
+  return r.deletedCount;
+}
+
 async function runOnce() {
   try {
+    const orphans = await removeOrphanPayments();
+    if (orphans) logger.info({ orphans }, "Removed unpaid checkouts without an order");
     const expired = await subs.expireDue();
     const reminded = await sendExpiryReminders();
     const whatsapp = await wa.enforceSubscriptions();
@@ -88,4 +107,4 @@ function stop() {
   timer = null;
 }
 
-module.exports = { start, stop, runOnce, sendExpiryReminders };
+module.exports = { start, stop, runOnce, sendExpiryReminders, removeOrphanPayments };
