@@ -24,14 +24,15 @@ router.use(["/whatsapp", "/system-whatsapp", "/users/:id/whatsapp", "/messages",
 const listQuery = z
   .object({
     status: z.enum(WaSession.STATUSES).optional(),
+    userId: v.objectId.optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
   .strict();
 
 router.get("/whatsapp/sessions", validate({ query: listQuery }), async (req, res) => {
-  const { status, page, limit } = req.validQuery;
-  const filter = { owner: "user", ...(status ? { status } : {}) };
+  const { status, userId, page, limit } = req.validQuery;
+  const filter = { owner: "user", ...(status ? { status } : {}), ...(userId ? { userId } : {}) };
 
   const [total, docs] = await Promise.all([
     WaSession.countDocuments(filter),

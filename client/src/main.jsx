@@ -1,8 +1,9 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import "./index.css";
 import { AppLayout, GuestOnly, PublicLayout, RequireAuth } from "./components/Layouts";
+import { Loading } from "./components/ui";
 import { AuthProvider } from "./lib/auth";
 import Home from "./pages/public/Home";
 import { ForgotPassword, Login, Register } from "./pages/public/Auth";
@@ -14,6 +15,8 @@ import Tokens from "./pages/app/Tokens";
 import Messages from "./pages/app/Messages";
 import Webhooks from "./pages/app/Webhooks";
 import { Billing, Profile } from "./pages/app/Account";
+
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 function NotFound() {
   return (
@@ -40,6 +43,8 @@ createRoot(document.getElementById("root")).render(
             <Route path="forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
             <Route path="*" element={<NotFound />} />
           </Route>
+
+          <Route path="admin/*" element={<Suspense fallback={<Loading />}><AdminApp /></Suspense>} />
 
           <Route path="app" element={<RequireAuth><AppLayout /></RequireAuth>}>
             <Route index element={<Overview />} />

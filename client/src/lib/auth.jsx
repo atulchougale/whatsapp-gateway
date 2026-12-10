@@ -10,6 +10,11 @@ export function AuthProvider({ children }) {
   // On load: restore the session from the refresh cookie, if any.
   useEffect(() => {
     onLogout(() => setUser(null));
+    // The admin panel has its own session; do not touch the user one there.
+    if (window.location.pathname.startsWith("/admin")) {
+      setReady(true);
+      return;
+    }
     refreshSession().then((s) => {
       if (s) setUser(s.user);
       setReady(true);

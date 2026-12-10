@@ -3,7 +3,7 @@ const { z } = require("zod");
 const validate = require("../../middlewares/validate");
 const checkOrigin = require("../../middlewares/checkOrigin");
 const { requireUser } = require("../../middlewares/auth");
-const { authLimiter, otpLimiter } = require("../../middlewares/rateLimit");
+const { authLimiter, otpLimiter, refreshLimiter } = require("../../middlewares/rateLimit");
 const v = require("../../validators/common");
 const c = require("./auth.controller");
 
@@ -27,7 +27,7 @@ router.post(
 
 router.post("/login", authLimiter, validate({ body: z.object({ mobile: v.mobile, password: v.loginPassword }).strict() }), c.login);
 
-router.post("/refresh", authLimiter, checkOrigin, c.refresh);
+router.post("/refresh", refreshLimiter, checkOrigin, c.refresh);
 router.post("/logout", checkOrigin, c.logout);
 router.post("/logout-all", requireUser, c.logoutAll);
 

@@ -3,7 +3,7 @@ const { z } = require("zod");
 const validate = require("../../middlewares/validate");
 const checkOrigin = require("../../middlewares/checkOrigin");
 const { requireAdmin } = require("../../middlewares/auth");
-const { authLimiter, otpLimiter } = require("../../middlewares/rateLimit");
+const { authLimiter, otpLimiter, refreshLimiter } = require("../../middlewares/rateLimit");
 const v = require("../../validators/common");
 const c = require("./adminAuth.controller");
 
@@ -22,7 +22,7 @@ router.post(
   c.verify,
 );
 
-router.post("/refresh", authLimiter, checkOrigin, c.refresh);
+router.post("/refresh", refreshLimiter, checkOrigin, c.refresh);
 router.post("/logout", checkOrigin, c.logout);
 
 router.get("/me", requireAdmin, c.me);

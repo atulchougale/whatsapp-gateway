@@ -26,9 +26,11 @@ router.use(requireAdmin);
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-async function paginate(model, filter, { page, limit }, sort = { createdAt: -1 }) {
+async function paginate(model, filter, { page, limit }, sort = { createdAt: -1 }, populate = null) {
+  let query = model.find(filter).sort(sort).skip((page - 1) * limit).limit(limit);
+  if (populate) query = query.populate(populate, "name mobile");
   const [items, total] = await Promise.all([
-    model.find(filter).sort(sort).skip((page - 1) * limit).limit(limit),
+    query,
     model.countDocuments(filter),
   ]);
   return { items, page, limit, total, pages: Math.ceil(total / limit) };
@@ -52,7 +54,16 @@ const adminCoupon = (c) => ({
   createdAt: c.createdAt,
 });
 
-const adminPayment = (p) => ({ ...p.toPublic(), userId: p.userId.toString(), razorpayOrderId: p.razorpayOrderId, failureReason: p.failureReason });
+const userRef = (u) => (u && u._id ? { id: u._id.toString(), name: u.name, mobile: u.mobile } : null);
+const refId = (v) => (v && v._id ? v._id.toString() : v?.toString());
+
+const adminPayment = (p) => ({
+  ...p.toPublic(),
+  userId: refId(p.userId),
+  user: userRef(p.userId),
+  razorpayOrderId: p.razorpayOrderId,
+  failureReason: p.failureReason,
+});
 
 /* ─── Plans ─────────────────────────────────────────────── */
 
@@ -214,9 +225,9 @@ router.patch("/users/:id/status", validate({ params: s.idParam, body: s.userStat
 
 router.get("/subscriptions", validate({ query: s.listSimple(["active", "expired", "cancelled"]) }), async (req, res) => {
   const { status, page, limit } = req.validQuery;
-  const result = await paginate(Subscription, status ? { status } : {}, { page, limit }, { endAt: -1 });
+  const result = await paginate(Subscription, status ? { status } : {}, { page, limit }, { endAt: -1 }, "userId");
 
-  res.json({ success: true, data: { ...result, items: result.items.map((x) => ({ ...x.toPublic(), userId: x.userId.toString(), note: x.note })) } });
+  res.json({ success: true, data: { ...result, items: result.items.map((x) => ({ ...x.toPublic(), userId: refId(x.userId), user: userRef(x.userId), note: x.note })) } });
 });
 
 router.post("/users/:id/subscriptions/grant", validate({ params: s.idParam, body: s.grant }), async (req, res) => {
@@ -252,7 +263,7 @@ router.post("/subscriptions/:id/cancel", validate({ params: s.idParam }), async 
 
 router.get("/payments", validate({ query: s.listSimple(["created", "paid", "failed"]) }), async (req, res) => {
   const { status, page, limit } = req.validQuery;
-  const result = await paginate(Payment, status ? { status } : {}, { page, limit });
+  const result = await paginate(Payment, status ? { status } : {}, { page, limit }, { createdAt: -1 }, "userId");
   res.json({ success: true, data: { ...result, items: result.items.map(adminPayment) } });
 });
 
@@ -302,7 +313,7 @@ router.put("/pages/:slug", validate({ params: s.pageSlug, body: s.page }), async
 router.get("/audit-logs", validate({ query: s.auditList }), async (req, res) => {
   const { action, page, limit } = req.validQuery;
   const filter = action ? { action: new RegExp(`^${escapeRegex(action)}`) } : {};
-  const result = await paginate(AuditLog, filter, { page, limit });
+  const result = await paginate(AuditLog, filter, { page, limit }, { createdAt: -1 }, "actorId");
   res.json({ success: true, data: result });
 });
 
