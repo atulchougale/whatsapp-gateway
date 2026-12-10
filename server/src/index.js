@@ -5,6 +5,7 @@ const app = require("./app");
 const subscriptionJobs = require("./jobs/subscriptionJobs");
 const wa = require("./whatsapp/sessionManager");
 const sendWorker = require("./whatsapp/sendWorker");
+const webhooks = require("./webhooks/webhookService");
 
 let server;
 let shuttingDown = false;
@@ -22,6 +23,9 @@ async function start() {
   // Sends queued messages with anti-ban pacing.
   sendWorker.start();
 
+  // Delivers queued webhook events with retries.
+  webhooks.start();
+
   // Hourly: expire ended plans, send expiry reminders, pause/resume WhatsApp.
   subscriptionJobs.start();
 }
@@ -38,6 +42,7 @@ async function shutdown(signal) {
   try {
     subscriptionJobs.stop();
     sendWorker.stop();
+    webhooks.stop();
     wa.stopAll();
     if (server) {
       await new Promise((resolve) => {

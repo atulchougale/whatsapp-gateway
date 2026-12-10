@@ -18,6 +18,7 @@ const whatsappRoutes = require("./modules/whatsapp/whatsapp.routes");
 const adminWhatsappRoutes = require("./modules/admin/adminWhatsapp.routes");
 const apiV1Routes = require("./modules/apiV1/v1.routes");
 const messageRoutes = require("./modules/messages/messages.routes");
+const webhookEndpointRoutes = require("./modules/webhookEndpoints/webhookEndpoints.routes");
 
 const app = express();
 
@@ -72,6 +73,7 @@ app.use("/api/v1", apiV1Routes);
 app.use("/api", publicRoutes);
 app.use("/api", billingRoutes);
 app.use("/api", messageRoutes);
+app.use("/api/webhook-endpoints", webhookEndpointRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

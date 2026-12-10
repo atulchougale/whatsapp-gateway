@@ -67,6 +67,13 @@ const schema = z.object({
   WA_DAILY_HARD_CAP: z.coerce.number().int().positive().default(1000),
   WA_NEW_RECIPIENTS_PER_DAY: z.coerce.number().int().positive().default(250),
   WA_QUEUE_EXPIRE_HOURS: z.coerce.number().int().positive().default(24),
+  // Outgoing webhooks
+  WEBHOOK_MAX_ENDPOINTS: z.coerce.number().int().positive().max(20).default(3),
+  WEBHOOK_TIMEOUT_MS: z.coerce.number().int().positive().max(30000).default(10000),
+  // Development/test only: lets webhooks reach localhost / private IPs.
+  // Ignored in production.
+  WEBHOOK_ALLOW_PRIVATE: z.enum(["true", "false"]).default("false"),
+
   MESSAGE_LOG_DAYS: z.coerce.number().int().positive().default(90),
 
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),

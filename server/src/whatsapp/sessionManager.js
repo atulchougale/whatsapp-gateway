@@ -11,6 +11,8 @@ const notify = require("../services/notifyService");
 const { audit } = require("../services/auditService");
 const baileys = require("./baileys");
 const { useMongoAuthState, clearAuthState, hasPairedCreds } = require("./mongoAuthState");
+const Message = require("../models/Message");
+const webhooks = require("../webhooks/webhookService");
 
 /*
  Runs every WhatsApp connection (users' registered numbers and the admin's
@@ -102,6 +104,99 @@ async function unlinkDevice(socket, sessionId) {
   return !!jid;
 }
 
+// Webhook for user sessions only; never blocks or throws.
+function sessionEvent(owner, userId, event, data) {
+  if (owner !== "user" || !userId) return;
+  webhooks.emit(userId, event, data).catch(() => {});
+}
+
+function toMillis(ts) {
+  if (ts && typeof ts === "object" && typeof ts.toNumber === "function") return ts.toNumber() * 1000;
+  const n = Number(ts);
+  return Number.isFinite(n) && n > 0 ? n * 1000 : Date.now();
+}
+
+const INCOMING_TYPES = {
+  conversation: "text",
+  extendedTextMessage: "text",
+  imageMessage: "image",
+  videoMessage: "video",
+  audioMessage: "audio",
+  documentMessage: "document",
+  stickerMessage: "sticker",
+  locationMessage: "location",
+  contactMessage: "contact",
+  reactionMessage: "reaction",
+};
+
+// Delivery / read receipts for messages this user sent.
+async function onReceipts(rec, updates) {
+  for (const { key, update } of updates || []) {
+    if (!key?.fromMe || !key.id || typeof update?.status !== "number") continue;
+
+    // WebMessageInfo.Status: 3 = delivered, 4 = read, 5 = played
+    const field = update.status >= 4 ? "readAt" : update.status === 3 ? "deliveredAt" : null;
+    if (!field) continue;
+
+    const now = new Date();
+    const msg = await Message.findOneAndUpdate(
+      { userId: rec.userId, waMessageId: key.id, [field]: null },
+      { $set: { [field]: now } },
+      { new: true },
+    );
+    if (!msg) continue;
+
+    if (field === "readAt" && !msg.deliveredAt) {
+      await Message.updateOne({ _id: msg._id }, { $set: { deliveredAt: now } });
+    }
+
+    sessionEvent(rec.owner, rec.userId, field === "readAt" ? "message.read" : "message.delivered", {
+      messageId: msg._id.toString(),
+      to: msg.to,
+      type: msg.type,
+      at: now,
+    });
+  }
+}
+
+// Incoming 1:1 messages -> "message.received" (only if someone subscribed).
+// Nothing is stored; text is passed to the webhook and dropped.
+async function onIncoming(rec, { messages, type }, ignored) {
+  if (type !== "notify" || !messages?.length) return;
+  if (!(await webhooks.hasSubscribers(rec.userId, "message.received"))) return;
+
+  for (const m of messages) {
+    if (!m?.key || m.key.fromMe || !m.message) continue;
+
+    const remote = m.key.remoteJid || "";
+    if (ignored(remote)) continue;
+
+    const pnJid = remote.endsWith("@lid") ? m.key.remoteJidAlt || m.key.senderPn || "" : remote;
+    if (!pnJid.endsWith("@s.whatsapp.net")) continue;
+
+    const content = m.message.ephemeralMessage?.message || m.message.viewOnceMessage?.message || m.message;
+    const kind = Object.keys(content).find((k) => k !== "messageContextInfo");
+    if (!kind || kind === "protocolMessage" || kind === "senderKeyDistributionMessage") continue;
+
+    const text =
+      content.conversation ||
+      content.extendedTextMessage?.text ||
+      content.imageMessage?.caption ||
+      content.videoMessage?.caption ||
+      content.documentMessage?.caption ||
+      null;
+
+    sessionEvent(rec.owner, rec.userId, "message.received", {
+      from: numberFromJid(pnJid),
+      type: INCOMING_TYPES[kind] || "other",
+      text: text ? String(text).slice(0, 4096) : null,
+      pushName: m.pushName || null,
+      waMessageId: m.key.id,
+      timestamp: new Date(toMillis(m.messageTimestamp)),
+    });
+  }
+}
+
 function setStatus(id, fields) {
   return WaSession.updateOne({ _id: id }, { $set: fields });
 }
@@ -190,6 +285,17 @@ async function connect(rec) {
   rec.socket = socket;
 
   socket.ev.on("creds.update", saveCreds);
+
+  if (rec.owner === "user") {
+    socket.ev.on("messages.update", (updates) => {
+      if (rec.stopped || rec.socket !== socket) return;
+      onReceipts(rec, updates).catch((err) => logger.warn({ err: err.message }, "Receipt handling failed"));
+    });
+    socket.ev.on("messages.upsert", (upsert) => {
+      if (rec.stopped || rec.socket !== socket) return;
+      onIncoming(rec, upsert, ignored).catch((err) => logger.warn({ err: err.message }, "Incoming message handling failed"));
+    });
+  }
   socket.ev.on("connection.update", (update) => {
     if (rec.stopped || rec.socket !== socket) return;
     onUpdate(rec, socket, update).catch((err) =>
@@ -247,6 +353,7 @@ async function onOpen(rec, socket) {
     });
   }
 
+  sessionEvent(rec.owner, rec.userId, "session.connected", { status: "connected", phone: number });
   logger.info({ session: rec.id, owner: rec.owner, phone: maskMobile(number) }, "WhatsApp connected");
 }
 
@@ -304,6 +411,7 @@ async function onClose(rec, lastDisconnect) {
       lastError: "WhatsApp logged this device out. Scan the QR code again.",
       disconnectedAt: now,
     });
+    sessionEvent(rec.owner, rec.userId, "session.disconnected", { status: "logged_out", reason: "logged_out_by_whatsapp" });
     return;
   }
 
@@ -336,12 +444,14 @@ async function onClose(rec, lastDisconnect) {
       lastError: "Another WhatsApp Web connection replaced this one.",
       disconnectedAt: now,
     });
+    sessionEvent(rec.owner, rec.userId, "session.disconnected", { status: "disconnected", reason: "replaced" });
     return;
   }
 
   if (rec.attempts >= MAX_RECONNECT_ATTEMPTS) {
     stopRecord(rec);
     await setStatus(rec.id, { status: "disconnected", lastError: "Could not reconnect to WhatsApp.", disconnectedAt: now });
+    sessionEvent(rec.owner, rec.userId, "session.disconnected", { status: "disconnected", reason: "connection_lost" });
     return;
   }
 
@@ -505,6 +615,7 @@ async function disconnect(doc, { logout = true, status = "idle", reason = null }
     disconnectedAt: new Date(),
     pausedAt: null,
   });
+  sessionEvent(doc.owner, doc.userId, "session.disconnected", { status, reason: reason || "disconnected" });
 }
 
 // Closes the socket but keeps the saved login (plan expired, user blocked).
@@ -513,6 +624,7 @@ async function pause(doc, reason = "Your plan has expired. Renew it to reconnect
   if (rec) stopRecord(rec);
 
   await setStatus(doc._id, { status: "paused", pausedAt: doc.pausedAt || new Date(), lastError: reason });
+  sessionEvent(doc.owner, doc.userId, "session.disconnected", { status: "paused", reason });
 }
 
 async function pauseUser(userId, reason) {

@@ -3,6 +3,7 @@ const { z } = require("zod");
 const env = require("../../config/env");
 const WaSession = require("../../models/WaSession");
 const Message = require("../../models/Message");
+const WebhookEndpoint = require("../../models/WebhookEndpoint");
 const Payment = require("../../models/Payment");
 const Subscription = require("../../models/Subscription");
 const User = require("../../models/User");
@@ -18,7 +19,7 @@ const { audit } = require("../../services/auditService");
  OTPs and reminders).
 */
 const router = express.Router();
-router.use(["/whatsapp", "/system-whatsapp", "/users/:id/whatsapp", "/messages", "/stats"], requireAdmin);
+router.use(["/whatsapp", "/system-whatsapp", "/users/:id/whatsapp", "/messages", "/stats", "/webhook-endpoints"], requireAdmin);
 
 const listQuery = z
   .object({
@@ -157,6 +158,20 @@ router.get("/messages", validate({ query: messagesQuery }), async (req, res) => 
       page,
       limit,
       total,
+    },
+  });
+});
+
+// All users' webhooks (no secrets).
+router.get("/webhook-endpoints", async (req, res) => {
+  const list = await WebhookEndpoint.find({}).sort({ updatedAt: -1 }).limit(200).populate("userId", "name mobile");
+  res.json({
+    success: true,
+    data: {
+      items: list.map((e) => ({
+        ...e.toPublic(),
+        user: e.userId ? { id: e.userId._id.toString(), name: e.userId.name, mobile: e.userId.mobile } : null,
+      })),
     },
   });
 });

@@ -35,6 +35,8 @@ const messageSchema = new mongoose.Schema(
     error: { code: String, message: String },
     waMessageId: String,
     sentAt: Date,
+    deliveredAt: { type: Date, default: null },
+    readAt: { type: Date, default: null },
     finishedAt: Date,
     contentDeletedAt: Date,
     idempotencyKey: { type: String, default: undefined },
@@ -47,6 +49,7 @@ const messageSchema = new mongoose.Schema(
 messageSchema.index({ status: 1, notBefore: 1 });
 messageSchema.index({ userId: 1, createdAt: -1 });
 messageSchema.index({ userId: 1, status: 1, sentAt: -1 });
+messageSchema.index({ userId: 1, waMessageId: 1 });
 messageSchema.index(
   { userId: 1, idempotencyKey: 1 },
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } },
@@ -66,6 +69,8 @@ messageSchema.methods.toPublic = function toPublic() {
     size: this.media?.size || null,
     createdAt: this.createdAt,
     sentAt: this.sentAt || null,
+    deliveredAt: this.deliveredAt || null,
+    readAt: this.readAt || null,
     finishedAt: this.finishedAt || null,
   };
 };

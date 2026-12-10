@@ -7,6 +7,7 @@ const subs = require("../services/subscriptionService");
 const wa = require("./sessionManager");
 const mediaStore = require("./mediaStore");
 const { nextGap, typingMs } = require("./antiBan");
+const webhooks = require("../webhooks/webhookService");
 
 /*
  Sends queued messages. One message at a time per WhatsApp number, with
@@ -51,6 +52,19 @@ async function finish(msg, status, error = null, waMessageId = null) {
       },
     },
   );
+
+  if (status === "sent" || status === "failed") {
+    webhooks
+      .emit(msg.userId, `message.${status}`, {
+        messageId: String(msg._id),
+        to: msg.to,
+        type: msg.type,
+        status,
+        error: error || null,
+        sentAt: status === "sent" ? now : null,
+      })
+      .catch(() => {});
+  }
 }
 
 async function retryOrFail(msg, code, message) {
