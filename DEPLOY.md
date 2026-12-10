@@ -19,17 +19,32 @@ persistent disk.
 
 ## Build and start
 
+From the repository root:
+
 ```sh
-npm ci --prefix server --omit=dev
-npm ci --prefix client
-npm run build --prefix client
-npm start --prefix server
+npm run build    # installs server + client, builds client/dist
+npm start        # starts the server (serves the website and /api)
 ```
 
-On Render: Build command = the first three lines joined with `&&`, Start
-command = `npm start --prefix server`, Health check path = `/api/health`.
+`npm run build` installs the client's dev dependencies (Vite) even when
+`NODE_ENV=production` is set, so it works on hosts that set it during build.
 
 `/api/health` returns 503 while the database is unreachable.
+
+## Render
+
+- Runtime: Node (version from `.node-version`)
+- Build command: `npm run build`
+- Start command: `npm start`
+- Health check path: `/api/health`
+- Instances: 1 (see Requirements)
+- Environment: the keys below, with `NODE_ENV=production`,
+  `CLIENT_ORIGINS=https://<your-service>.onrender.com`, `TRUST_PROXY=1`,
+  `SERVE_CLIENT=true`. Leave `PORT` unset; Render sets it.
+
+On the free plan the service sleeps after about 15 minutes without
+visits. While asleep, WhatsApp numbers are offline and queued messages
+wait; they reconnect from the saved (encrypted) login when it wakes.
 
 ## Environment
 

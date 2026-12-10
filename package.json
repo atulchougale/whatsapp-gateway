@@ -1,0 +1,11 @@
+{
+  "name": "msgbridge",
+  "private": true,
+  "description": "MsgBridge: website (client) + API (server) in one Node process",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "npm ci --prefix server --omit=dev && npm ci --prefix client --include=dev && npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test": "npm test --prefix server"
+  }
+}
