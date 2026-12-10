@@ -1,31 +1,35 @@
 const { z } = require("zod");
 const AppError = require("../utils/AppError");
 
-// Plain-English messages for zod's default wording. Custom messages set in
-// schemas still win (zod only calls this when none was given).
+// Plain-English messages for zod's default wording. Messages set in the
+// schemas still win (zod only falls back to this when none was given).
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-z.setErrorMap((issue, ctx) => {
-  if (issue.code === "invalid_type" && issue.received === "undefined") {
-    return { message: "Required." };
-  }
-  if (issue.code === "too_small") {
-    if (issue.type === "string") return { message: issue.minimum === 1 ? "Required." : `Must be at least ${plural(issue.minimum, "character")}.` };
-    if (issue.type === "number") return { message: `Must be ${issue.inclusive ? "at least" : "more than"} ${issue.minimum}.` };
-    if (issue.type === "array") return { message: `Choose at least ${issue.minimum}.` };
-  }
-  if (issue.code === "too_big") {
-    if (issue.type === "string") return { message: `Must be at most ${plural(issue.maximum, "character")}.` };
-    if (issue.type === "number") return { message: `Must be ${issue.inclusive ? "at most" : "less than"} ${issue.maximum}.` };
-    if (issue.type === "array") return { message: `Choose at most ${issue.maximum}.` };
-  }
-  if (issue.code === "invalid_enum_value") {
-    return { message: "Choose a valid option." };
-  }
-  if (issue.code === "unrecognized_keys") {
-    return { message: `Unknown field: ${issue.keys.join(", ")}.` };
-  }
-  return { message: ctx.defaultError };
+z.config({
+  customError(issue) {
+    const min = Number(issue.minimum);
+    const max = Number(issue.maximum);
+    switch (issue.code) {
+      case "invalid_type":
+        return issue.input === undefined ? "Required." : "Invalid value.";
+      case "too_small":
+        if (issue.origin === "string") return min === 1 ? "Required." : `Must be at least ${plural(min, "character")}.`;
+        if (issue.origin === "number") return `Must be ${issue.inclusive ? "at least" : "more than"} ${min}.`;
+        if (issue.origin === "array") return `Choose at least ${min}.`;
+        return undefined;
+      case "too_big":
+        if (issue.origin === "string") return `Must be at most ${plural(max, "character")}.`;
+        if (issue.origin === "number") return `Must be ${issue.inclusive ? "at most" : "less than"} ${max}.`;
+        if (issue.origin === "array") return `Choose at most ${max}.`;
+        return undefined;
+      case "invalid_value":
+        return "Choose a valid option.";
+      case "unrecognized_keys":
+        return `Unknown field: ${issue.keys.join(", ")}.`;
+      default:
+        return undefined;
+    }
+  },
 });
 
 /*
