@@ -75,6 +75,7 @@ export function Plans() {
 
   async function save(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
     setBusy(true);
     setErr(null);
     try {
@@ -84,6 +85,7 @@ export function Plans() {
       reload(true);
     } catch (e2) {
       setErr(e2);
+      formEl.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setBusy(false);
     }
@@ -194,6 +196,7 @@ export function Coupons() {
 
   async function save(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
     setBusy(true);
     setErr(null);
     const body = {
@@ -214,6 +217,7 @@ export function Coupons() {
       reload(true);
     } catch (e2) {
       setErr(e2);
+      formEl.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setBusy(false);
     }
@@ -314,6 +318,7 @@ export function Settings() {
 
   async function save(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
     setBusy(true);
     setErr(null);
     setMsg(null);
@@ -327,6 +332,7 @@ export function Settings() {
       setMsg("Settings saved.");
     } catch (e2) {
       setErr(e2);
+      formEl.scrollIntoView({ behavior: "smooth", block: "start" });
     } finally {
       setBusy(false);
     }

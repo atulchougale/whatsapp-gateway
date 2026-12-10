@@ -163,7 +163,7 @@ export function Audit() {
   return (
     <>
       <PageHeader title="Audit log" subtitle="Who did what, and when. Kept for security reviews." />
-      <ListCard list={list} filters={["", "admin", "user", "payment", "subscription", "whatsapp", "webhook", "plan", "coupon", "settings"]} head={["Time", "Action", "By", "Target", "IP", "Details"]} empty="No entries.">
+      <ListCard list={list} filters={["", "admin", "user", "api_token", "payment", "subscription", "whatsapp", "webhook", "plan", "coupon", "page", "settings"]} head={["Time", "Action", "By", "Target", "IP", "Details"]} empty="No entries.">
         {(items) =>
           items.map((a) => (
             <tr key={a._id}>
