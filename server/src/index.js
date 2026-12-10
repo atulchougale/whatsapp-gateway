@@ -17,6 +17,13 @@ async function start() {
     logger.info(`${env.APP_NAME} API listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
 
+  if (env.isProd && env.RAZORPAY_KEY_ID.startsWith("rzp_test_")) {
+    logger.warn("Razorpay TEST keys in production: payments are not real.");
+  }
+  if (env.isProd && !env.RAZORPAY_KEY_ID) {
+    logger.warn("Razorpay is not configured: customers cannot buy plans.");
+  }
+
   // Reconnect saved WhatsApp logins (paused if the plan has expired).
   wa.restoreAll().catch((err) => logger.error({ err: err.message }, "WhatsApp restore failed"));
 

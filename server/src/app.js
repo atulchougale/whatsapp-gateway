@@ -1,4 +1,7 @@
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
+const mongoose = require("mongoose");
 const helmet = require("helmet");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -22,11 +25,38 @@ const webhookEndpointRoutes = require("./modules/webhookEndpoints/webhookEndpoin
 
 const app = express();
 
-// Behind Render's (or any) HTTPS proxy: real client IP and protocol.
-app.set("trust proxy", 1);
+// Behind an HTTPS proxy (Render etc.): real client IP and protocol.
+// TRUST_PROXY = number of proxies in front of the app.
+app.set("trust proxy", env.TRUST_PROXY);
 app.disable("x-powered-by");
 
-app.use(helmet());
+const RAZORPAY = ["https://checkout.razorpay.com", "https://api.razorpay.com"];
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "default-src": ["'self'"],
+        // Razorpay Checkout script, its payment iframe and its API calls.
+        "script-src": ["'self'", "https://checkout.razorpay.com"],
+        "frame-src": ["'self'", ...RAZORPAY],
+        "connect-src": ["'self'", ...RAZORPAY, "https://lumberjack.razorpay.com"],
+        // QR codes are data: URLs.
+        "img-src": ["'self'", "data:", "https://*.razorpay.com"],
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "font-src": ["'self'", "data:"],
+        "object-src": ["'none'"],
+        "base-uri": ["'self'"],
+        "form-action": ["'self'"],
+        "frame-ancestors": ["'none'"],
+        "upgrade-insecure-requests": env.isProd ? [] : null,
+      },
+    },
+    // Razorpay netbanking opens a bank popup that must talk back to us.
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    strictTransportSecurity: env.isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
+  }),
+);
 
 app.use(
   cors({
@@ -59,8 +89,11 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
+// For uptime monitors / the host's health check: 503 while the database
+// is unreachable.
 app.get("/api/health", (req, res) => {
-  res.json({ success: true, status: "ok", timestamp: new Date().toISOString() });
+  const db = mongoose.connection.readyState === 1;
+  res.status(db ? 200 : 503).json({ success: db, status: db ? "ok" : "degraded", db: db ? "up" : "down", timestamp: new Date().toISOString() });
 });
 
 app.use("/api/auth", authRoutes);
@@ -74,6 +107,23 @@ app.use("/api", publicRoutes);
 app.use("/api", billingRoutes);
 app.use("/api", messageRoutes);
 app.use("/api/webhook-endpoints", webhookEndpointRoutes);
+
+// Production: the built React app (client/dist) is served from here, so the
+// app and the API share one origin (cookies stay SameSite=Strict).
+const clientDist = path.resolve(__dirname, "..", "..", "client", "dist");
+
+if (env.SERVE_CLIENT === "true" && fs.existsSync(path.join(clientDist, "index.html"))) {
+  // Hashed file names: cache for a year.
+  app.use("/assets", express.static(path.join(clientDist, "assets"), { immutable: true, maxAge: "1y", index: false }));
+  app.use(express.static(clientDist, { index: false, maxAge: "1h" }));
+
+  // Any other page is a client-side route: send index.html (never cached,
+  // so a new deploy is picked up at once).
+  app.get(/^(?!\/api(\/|$)).*/, (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.sendFile("index.html", { root: clientDist });
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);

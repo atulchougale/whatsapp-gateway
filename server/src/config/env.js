@@ -14,7 +14,11 @@ const secret = z.string().min(32, "must be at least 32 characters");
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
-  APP_NAME: z.string().min(1).default("WhatsApp Gateway"),
+  APP_NAME: z.string().min(1).default("MsgBridge"),
+  // Number of proxies in front of the app (Render, Nginx, Cloudflare: 1 each).
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  // Serve the built React app (client/dist) from this server.
+  SERVE_CLIENT: z.enum(["true", "false"]).default("true"),
 
   // Comma separated list of browser origins allowed to call the API.
   CLIENT_ORIGINS: z.string().default("http://localhost:5173"),
@@ -100,6 +104,39 @@ if (env.NODE_ENV === "production") {
     console.error(
       `Refusing to start in production with placeholder values: ${placeholders.map(([k]) => k).join(", ")}`,
     );
+    process.exit(1);
+  }
+
+  const problems = [];
+
+  // e.g. the all-zero key from .env.example
+  if (/^(.)\1+$/.test(env.ENCRYPTION_KEY)) {
+    problems.push("ENCRYPTION_KEY is a placeholder; generate a random one.");
+  }
+
+  const secrets = [env.JWT_USER_ACCESS_SECRET, env.JWT_ADMIN_ACCESS_SECRET, env.JWT_CHALLENGE_SECRET, env.OTP_SECRET];
+  if (new Set(secrets).size !== secrets.length) {
+    problems.push("JWT_*_SECRET and OTP_SECRET must all be different.");
+  }
+
+  const origins = env.CLIENT_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
+  const badOrigin = origins.find((o) => !/^https:\/\/[^/]+$/.test(o) || /localhost|127\.0\.0\.1/.test(o));
+  if (!origins.length || badOrigin) {
+    problems.push(`CLIENT_ORIGINS must be your https:// site address(es), no trailing slash${badOrigin ? ` (got "${badOrigin}")` : ""}.`);
+  }
+
+  if (env.WEBHOOK_ALLOW_PRIVATE === "true") {
+    problems.push("WEBHOOK_ALLOW_PRIVATE=true is for development only; remove it.");
+  }
+
+  const rzp = [env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET, env.RAZORPAY_WEBHOOK_SECRET].filter(Boolean).length;
+  if (rzp !== 0 && rzp !== 3) {
+    problems.push("Set all three RAZORPAY_* values, or none.");
+  }
+
+  if (problems.length) {
+    // eslint-disable-next-line no-console
+    console.error(`Refusing to start in production:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
     process.exit(1);
   }
 }
