@@ -4,6 +4,7 @@ const Plan = require("../../models/Plan");
 const Page = require("../../models/Page");
 const pageService = require("../../services/pageService");
 const Setting = require("../../models/Setting");
+const subs = require("../../services/subscriptionService");
 const validate = require("../../middlewares/validate");
 const AppError = require("../../utils/AppError");
 
@@ -11,13 +12,32 @@ const router = express.Router();
 
 // GET /api/plans — active plans for the pricing page.
 router.get("/plans", async (req, res) => {
-  const plans = await Plan.find({ isActive: true }).sort({ sortOrder: 1, durationDays: 1 });
-  const settings = await Setting.get();
+  const [all, settings] = await Promise.all([Plan.find({ isActive: true }).sort({ sortOrder: 1, durationDays: 1 }), Setting.get()]);
+  // Demo: only the free plan, with the demo length and the chosen plan's benefits.
+  let plans = all.map((p) => p.toPublic());
+  if (settings.demoMode) {
+    const trial = all.find((p) => p.isTrial);
+    plans = [];
+    if (trial) {
+      const demo = await subs.demoFreePlan(trial, settings);
+      plans.push({
+        ...trial.toPublic(),
+        durationDays: demo.days,
+        limits: demo.limits,
+        features: demo.features,
+        description: demo.benefitsOf
+          ? `All ${demo.benefitsOf} plan benefits, free for ${demo.days} days.`
+          : `Try it free for ${demo.days} days.`,
+        renewable: true,
+      });
+    }
+  }
 
   res.json({
     success: true,
     data: {
-      plans: plans.map((p) => p.toPublic()),
+      demoMode: settings.demoMode,
+      plans,
       gstEnabled: settings.gstEnabled,
       gstRate: settings.gstRate,
       priceNote: "Prices exclude GST.",

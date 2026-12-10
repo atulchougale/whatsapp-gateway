@@ -26,7 +26,10 @@ export default function PlanCard({ plan, highlight, action }) {
 
       <div className="mt-5">
         {plan.isTrial ? (
-          <p className="text-3xl font-bold text-slate-900">Free</p>
+          <>
+            <p className="text-3xl font-bold text-slate-900">Free</p>
+            {plan.renewable && <p className="text-xs text-slate-500">Renew free when it ends</p>}
+          </>
         ) : (
           <>
             {plan.discountPercent > 0 && <p className="text-sm text-slate-400 line-through">{rupees(plan.originalPrice)}</p>}

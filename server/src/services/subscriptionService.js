@@ -104,9 +104,64 @@ async function activatePayment(paymentQuery, { razorpayPaymentId, eventId } = {}
   return claimed;
 }
 
-// Free trial: once per account, and only if the user never had a plan.
-async function startTrial(user, plan) {
+/*
+ Demo free plan as offered: demoTrialDays long, with the limits and features
+ of settings.demoBenefitsPlan (falls back to the trial's own if not found).
+*/
+async function demoFreePlan(trialPlan, settings) {
+  const Plan = require("../models/Plan");
+  const days = settings.demoTrialDays || 7;
+  const source = settings.demoBenefitsPlan ? await Plan.findOne({ code: settings.demoBenefitsPlan }) : null;
+  const limits = (source || trialPlan).limits;
+  return {
+    days,
+    limits: limits?.toObject ? limits.toObject() : limits,
+    features: source ? source.features : trialPlan.features,
+    benefitsOf: source ? source.name : null,
+  };
+}
+
+// Any active or scheduled period (paid, trial, granted) still to come.
+async function hasOpenPeriod(userId, now = new Date()) {
+  return !!(await Subscription.exists({ userId, status: "active", endAt: { $gt: now } }));
+}
+
+/*
+ Free trial.
+ Normal: once per account, and only if the user never had a plan.
+ Demo mode: settings.demoTrialDays long, and can be started again once the
+ user has no active or scheduled plan left.
+*/
+async function startTrial(user, plan, settings) {
   if (!plan.isTrial) throw AppError.badRequest("This is not a trial plan.");
+
+  if (settings?.demoMode) {
+    const now = new Date();
+    // Lock first (atomic), then check: parallel clicks get one free plan.
+    const locked = await User.findOneAndUpdate(
+      { _id: user._id, $or: [{ demoTrialClaimAt: null }, { demoTrialClaimAt: { $lte: new Date(now.getTime() - 10000) } }] },
+      { demoTrialClaimAt: now, trialUsed: true },
+      { returnDocument: "after" },
+    );
+    if (!locked) throw AppError.conflict("Your free plan is being started. Please wait a moment.", "PLAN_STILL_ACTIVE");
+
+    const last = await Subscription.findOne({ userId: user._id, status: "active", endAt: { $gt: now } }).sort({ endAt: -1 });
+    if (last) {
+      throw AppError.conflict(
+        `Your plan is still active. You can renew the free plan after it ends on ${last.endAt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}.`,
+        "PLAN_STILL_ACTIVE",
+      );
+    }
+
+    const demo = await demoFreePlan(plan, settings);
+    return createPeriod({
+      userId: user._id,
+      plan,
+      snapshot: { ...planSnapshot(plan), durationDays: demo.days, limits: demo.limits },
+      source: "trial",
+      days: demo.days,
+    });
+  }
 
   const claimed = await User.findOneAndUpdate(
     { _id: user._id, trialUsed: false },
@@ -162,6 +217,8 @@ module.exports = {
   getCurrent,
   activatePayment,
   startTrial,
+  hasOpenPeriod,
+  demoFreePlan,
   grant,
   extend,
   cancel,

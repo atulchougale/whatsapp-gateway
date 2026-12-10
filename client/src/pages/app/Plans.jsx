@@ -34,6 +34,9 @@ export default function Plans() {
 
   const current = sub.data?.current;
   const trialAvailable = sub.data?.trialAvailable;
+  const demo = !!plans.data?.demoMode;
+  const renewal = !!sub.data?.trialRenewal;
+  const freeLabel = demo ? (renewal ? "Renew free plan" : "Start free plan") : "Start free trial";
   const list = (plans.data?.plans || []).filter((p) => !p.isTrial || trialAvailable);
 
   async function open(plan) {
@@ -74,7 +77,7 @@ export default function Plans() {
         body: { planId: selected.id, ...(quote?.couponApplied ? { couponCode: quote.couponApplied } : {}) },
       });
       const d = r.data;
-      if (d.type === "trial") return done("Your free trial has started. Now connect your WhatsApp.");
+      if (d.type === "trial") return done(demo ? `Your free plan is active for ${selected.durationDays} days.${renewal ? "" : " Now connect your WhatsApp."}` : "Your free trial has started. Now connect your WhatsApp.");
       if (d.type === "free") return done("Your plan is active. Now connect your WhatsApp.");
 
       if (!(await loadRazorpay())) throw new Error("Could not load the payment window. Check your connection and try again.");
@@ -127,6 +130,14 @@ export default function Plans() {
         subtitle={current ? `Current plan: ${current.plan.name}, valid until ${date(current.endAt)}. Buying now adds the new plan after it ends.` : "Choose a plan to start sending messages."}
       />
       <Alert type="success" className="mb-6">{success}</Alert>
+      {demo && (
+        <Alert type="info" className="mb-6">
+          Demo: only the free plan is available. It lasts {plans.data.plans[0]?.durationDays || 7} days and you can renew it here for free when it ends. Paid plans are coming soon.
+        </Alert>
+      )}
+      {demo && !list.length && current && (
+        <p className="mb-6 text-sm text-slate-600">Your plan is active until <b>{date(current.endAt)}</b>. You can renew the free plan after that.</p>
+      )}
       {plans.error && <Alert type="error">Could not load plans.</Alert>}
 
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -137,7 +148,7 @@ export default function Plans() {
             highlight={p.durationType === "yearly"}
             action={
               <Button className="w-full" variant={p.durationType === "yearly" ? "primary" : "secondary"} onClick={() => open(p)}>
-                {p.isTrial ? "Start free trial" : current ? "Buy / renew" : "Buy now"}
+                {p.isTrial ? freeLabel : current ? "Buy / renew" : "Buy now"}
               </Button>
             }
           />
@@ -145,14 +156,18 @@ export default function Plans() {
       </div>
       <p className="mt-6 text-xs text-slate-500">Payments are processed securely by Razorpay. We never see or store your card or UPI details.</p>
 
-      <Modal open={!!selected} title={selected?.isTrial ? "Start free trial" : `Buy ${selected?.name}`} onClose={() => busy !== "verify" && setSelected(null)}>
+      <Modal open={!!selected} title={selected?.isTrial ? freeLabel : `Buy ${selected?.name}`} onClose={() => busy !== "verify" && setSelected(null)}>
         {selected?.isTrial ? (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
-              {selected.durationDays} days, {selected.limits?.messagesTotal || 0} text messages in total. The trial can be used once per mobile number.
+              {selected.durationDays} days,{" "}
+              {selected.limits?.messagesTotal
+                ? `${selected.limits.messagesTotal} text messages in total.`
+                : `${(selected.limits?.textPerDay || 0).toLocaleString("en-IN")} text messages a day${selected.limits?.mediaAllowed ? ", media" : ""}${selected.limits?.webhooksAllowed ? " and webhooks" : ""}.`}{" "}
+              {demo ? "When it ends you can renew it here again for free." : "The trial can be used once per mobile number."}
             </p>
             <Alert type="error">{error?.message}</Alert>
-            <Button className="w-full" onClick={pay} loading={busy === "pay"}>Start trial</Button>
+            <Button className="w-full" onClick={pay} loading={busy === "pay"}>{freeLabel}</Button>
           </div>
         ) : (
           <div className="space-y-4">

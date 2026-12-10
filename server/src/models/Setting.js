@@ -17,6 +17,13 @@ const settingSchema = new mongoose.Schema(
     supportEmail: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" },
     supportPhone: { type: String, trim: true, maxlength: 20, default: "" },
 
+    // Demo: only the free plan is offered, for demoTrialDays, and users may
+    // start it again after it ends. Off = normal rules (trial once, paid plans).
+    demoMode: { type: Boolean, default: false },
+    demoTrialDays: { type: Number, min: 1, max: 90, default: 7 },
+    // Code of the plan whose limits and features the demo free plan gets ("" = the trial's own).
+    demoBenefitsPlan: { type: String, trim: true, maxlength: 40, default: "quarterly" },
+
     // Used in the legal pages ({{tokens}}).
     brandName: { type: String, trim: true, maxlength: 60, default: "" },
     jurisdiction: { type: String, trim: true, maxlength: 120, default: "" },
@@ -55,6 +62,8 @@ settingSchema.methods.toPublic = function toPublic() {
     supportPhone: this.supportPhone,
     businessAddress: this.businessAddress,
     supportHours: this.supportHours,
+    demoMode: this.demoMode,
+    demoTrialDays: this.demoTrialDays,
   };
 };
 

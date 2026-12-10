@@ -34,6 +34,8 @@ const userSchema = new mongoose.Schema(
     lockUntil: { type: Date, default: null },
 
     trialUsed: { type: Boolean, default: false },
+    // Demo mode: short lock so two clicks at once start only one free plan.
+    demoTrialClaimAt: { type: Date, default: null },
     lastLoginAt: { type: Date },
     lastLoginIp: { type: String },
   },

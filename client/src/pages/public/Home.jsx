@@ -54,11 +54,15 @@ export default function Home() {
 
       <section id="pricing" className="mx-auto max-w-6xl scroll-mt-8 px-4 pb-20">
         <h2 className="text-center text-3xl font-bold text-slate-900">Pricing</h2>
-        <p className="mt-2 text-center text-slate-600">Prices exclude GST. Longer plans cost less per month.</p>
+        <p className="mt-2 text-center text-slate-600">
+          {data?.demoMode
+            ? "Demo: try it free. The free plan can be renewed when it ends; paid plans are coming soon."
+            : "Prices exclude GST. Longer plans cost less per month."}
+        </p>
         <div className="mt-10">
           {loading && <Loading />}
           {error && <Alert type="error">Could not load plans. Please try again.</Alert>}
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={plans.length === 1 ? "mx-auto grid max-w-sm" : "grid gap-6 sm:grid-cols-2 lg:grid-cols-3"}>
             {plans.map((p) => (
               <PlanCard
                 key={p.id}
@@ -71,7 +75,7 @@ export default function Home() {
                       p.id === popular ? "bg-brand-700 text-white hover:bg-brand-800" : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
                     }`}
                   >
-                    {p.isTrial ? "Start free trial" : "Get started"}
+                    {p.isTrial ? (data?.demoMode ? "Start free" : "Start free trial") : "Get started"}
                   </Link>
                 }
               />

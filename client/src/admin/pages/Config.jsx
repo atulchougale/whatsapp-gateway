@@ -307,6 +307,7 @@ export function Coupons() {
 
 export function Settings() {
   const { data, loading, error } = useAdminApi("/admin/settings");
+  const planList = useAdminApi("/admin/plans");
   const [form, setForm] = useState(null);
   const [err, setErr] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -322,12 +323,12 @@ export function Settings() {
     setBusy(true);
     setErr(null);
     setMsg(null);
-    const { gstEnabled, gstRate, gstin, businessName, businessAddress, supportEmail, supportPhone, receiptPrefix, brandName, jurisdiction, grievanceOfficerName, grievanceOfficerEmail, supportHours, refundWindowDays } = form;
+    const { gstEnabled, gstRate, gstin, businessName, businessAddress, supportEmail, supportPhone, receiptPrefix, demoMode, demoTrialDays, demoBenefitsPlan, brandName, jurisdiction, grievanceOfficerName, grievanceOfficerEmail, supportHours, refundWindowDays } = form;
     try {
       const r = await adminApi("/admin/settings", {
         method: "PATCH",
         body: { gstEnabled: !!gstEnabled, gstRate: Number(gstRate), gstin: gstin || "", businessName: businessName || "", businessAddress: businessAddress || "", supportEmail: supportEmail || "", supportPhone: supportPhone || "", receiptPrefix: receiptPrefix || "WG",
-          brandName: brandName || "", jurisdiction: jurisdiction || "", grievanceOfficerName: grievanceOfficerName || "", grievanceOfficerEmail: grievanceOfficerEmail || "", supportHours: supportHours || "", refundWindowDays: Number(refundWindowDays || 0) },
+          demoMode: !!demoMode, demoTrialDays: Number(demoTrialDays || 7), demoBenefitsPlan: demoBenefitsPlan ?? "", brandName: brandName || "", jurisdiction: jurisdiction || "", grievanceOfficerName: grievanceOfficerName || "", grievanceOfficerEmail: grievanceOfficerEmail || "", supportHours: supportHours || "", refundWindowDays: Number(refundWindowDays || 0) },
       });
       setForm(r.data.settings);
       setMsg("Settings saved.");
@@ -356,6 +357,28 @@ export function Settings() {
             <Field label="Support phone" error={fieldError(err, "supportPhone")}><Input value={form.supportPhone || ""} onChange={set("supportPhone")} /></Field>
           </div>
           <Field label="Business address" error={fieldError(err, "businessAddress")}><Textarea rows={2} value={form.businessAddress || ""} onChange={set("businessAddress")} maxLength={400} /></Field>
+          <fieldset className={`space-y-3 rounded-lg border p-4 ${form.demoMode ? "border-amber-300 bg-amber-50/50" : "border-slate-200"}`}>
+            <legend className="px-1 text-sm font-medium text-slate-700">Demo mode</legend>
+            <Check label="Demo: offer only the free plan, renewable when it ends" checked={form.demoMode} onChange={(v) => setForm({ ...form, demoMode: v })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Free plan length in demo (days)" error={fieldError(err, "demoTrialDays")}>
+                <Input type="number" min={1} max={90} value={form.demoTrialDays ?? 7} disabled={!form.demoMode} onChange={set("demoTrialDays")} />
+              </Field>
+              <Field label="Free plan gets the benefits of" error={fieldError(err, "demoBenefitsPlan")}>
+                <select className={SELECT} value={form.demoBenefitsPlan ?? ""} disabled={!form.demoMode} onChange={(e) => setForm({ ...form, demoBenefitsPlan: e.target.value })}>
+                  <option value="">Free trial's own limits</option>
+                  {(planList.data?.plans || []).filter((p) => p.durationType !== "trial").map((p) => (
+                    <option key={p.id} value={p.code}>{p.name} plan</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <p className="text-xs text-slate-500">
+              {form.demoMode
+                ? "Paid plans are hidden and cannot be bought. The free plan gets the chosen plan's daily limits, media and webhooks, for the days above only. Users can start it again after it ends. Turn this off when going live."
+                : "Off: normal rules. Free trial once per account; paid plans on sale."}
+            </p>
+          </fieldset>
           <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
             <legend className="px-1 text-sm font-medium text-slate-700">Legal pages details</legend>
             <p className="text-xs text-slate-500">Filled into the legal pages wherever their text uses the matching {"{{token}}"}.</p>

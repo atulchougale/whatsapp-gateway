@@ -23,9 +23,12 @@ router.use(["/subscription", "/checkout", "/payments"], requireUser);
 
 const couponCode = z.string().trim().max(30).optional();
 
-async function loadActivePlan(planId) {
+async function loadActivePlan(planId, settings) {
   const plan = await Plan.findOne({ _id: planId, isActive: true });
   if (!plan) throw AppError.notFound("This plan is not available.", "PLAN_NOT_FOUND");
+  if (settings.demoMode && !plan.isTrial) {
+    throw AppError.forbidden("Paid plans are not available in the demo. Use the free plan.", "DEMO_MODE");
+  }
   return plan;
 }
 
@@ -34,8 +37,12 @@ async function loadActivePlan(planId) {
 */
 router.get("/subscription", async (req, res) => {
   const now = new Date();
-  const all = await Subscription.find({ userId: req.user._id }).sort({ startAt: -1 }).limit(50);
+  const [all, settings] = await Promise.all([
+    Subscription.find({ userId: req.user._id }).sort({ startAt: -1 }).limit(50),
+    Setting.get(),
+  ]);
   const current = all.find((s) => s.status === "active" && s.startAt <= now && s.endAt > now) || null;
+  const open = all.some((s) => s.status === "active" && s.endAt > now);
 
   res.json({
     success: true,
@@ -43,7 +50,10 @@ router.get("/subscription", async (req, res) => {
       current: current ? current.toPublic(now) : null,
       upcoming: all.filter((s) => s.status === "active" && s.startAt > now).map((s) => s.toPublic(now)),
       history: all.map((s) => s.toPublic(now)),
-      trialAvailable: !req.user.trialUsed && all.length === 0,
+      demoMode: settings.demoMode,
+      // Demo: free plan can be (re)started whenever no plan is active or scheduled.
+      trialAvailable: settings.demoMode ? !open : !req.user.trialUsed && all.length === 0,
+      trialRenewal: settings.demoMode && all.some((s) => s.source === "trial"),
     },
   });
 });
@@ -56,7 +66,7 @@ router.post(
   checkoutLimiter,
   validate({ body: z.object({ planId: v.objectId, couponCode }).strict() }),
   async (req, res) => {
-    const plan = await loadActivePlan(req.body.planId);
+    const plan = await loadActivePlan(req.body.planId, await Setting.get());
     const q = await pricing.quote({ plan, couponCode: req.body.couponCode, userId: req.user._id });
 
     res.json({
@@ -83,10 +93,11 @@ router.post(
   checkoutLimiter,
   validate({ body: z.object({ planId: v.objectId, couponCode }).strict() }),
   async (req, res) => {
-    const plan = await loadActivePlan(req.body.planId);
+    const settings = await Setting.get();
+    const plan = await loadActivePlan(req.body.planId, settings);
 
     if (plan.isTrial) {
-      const sub = await subs.startTrial(req.user, plan);
+      const sub = await subs.startTrial(req.user, plan, settings);
       await audit(req, { action: "subscription.trial_started", targetType: "subscription", targetId: sub._id });
       return res.status(201).json({ success: true, data: { type: "trial", subscription: sub.toPublic() } });
     }
