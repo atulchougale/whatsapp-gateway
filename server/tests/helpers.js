@@ -14,6 +14,11 @@ process.env.SMTP_HOST = "";
 process.env.RAZORPAY_KEY_ID = "rzp_test_unit";
 process.env.RAZORPAY_KEY_SECRET = "unit_test_key_secret";
 process.env.RAZORPAY_WEBHOOK_SECRET = "unit_test_webhook_secret";
+process.env.WA_MIN_GAP_MS = "0";
+process.env.WA_MAX_GAP_MS = "0";
+process.env.WA_REST_MIN_MS = "0";
+process.env.WA_REST_MAX_MS = "0";
+process.env.WA_TYPING = "false";
 
 let mongod;
 
@@ -39,6 +44,10 @@ async function teardown() {
 async function clearDb() {
   const mongoose = require("mongoose");
   await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})));
+  // GridFS buckets have no model.
+  for (const name of ["media.files", "media.chunks"]) {
+    await mongoose.connection.db.collection(name).deleteMany({});
+  }
 }
 
 // Reads the refresh cookie value out of a supertest response.

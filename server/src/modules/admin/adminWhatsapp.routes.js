@@ -2,6 +2,9 @@ const express = require("express");
 const { z } = require("zod");
 const env = require("../../config/env");
 const WaSession = require("../../models/WaSession");
+const Message = require("../../models/Message");
+const Payment = require("../../models/Payment");
+const Subscription = require("../../models/Subscription");
 const User = require("../../models/User");
 const AppError = require("../../utils/AppError");
 const validate = require("../../middlewares/validate");
@@ -15,7 +18,7 @@ const { audit } = require("../../services/auditService");
  OTPs and reminders).
 */
 const router = express.Router();
-router.use(["/whatsapp", "/system-whatsapp", "/users/:id/whatsapp"], requireAdmin);
+router.use(["/whatsapp", "/system-whatsapp", "/users/:id/whatsapp", "/messages", "/stats"], requireAdmin);
 
 const listQuery = z
   .object({
@@ -123,6 +126,72 @@ router.delete("/system-whatsapp", async (req, res) => {
   await audit(req, { action: "admin.system_whatsapp_disconnect", targetType: "wa_session", targetId: doc._id });
 
   res.json({ success: true, message: "System number disconnected." });
+});
+
+// Message log for all users: metadata only (content is never stored after sending).
+const messagesQuery = z
+  .object({
+    status: z.enum(Message.STATUSES).optional(),
+    userId: v.objectId.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+
+router.get("/messages", validate({ query: messagesQuery }), async (req, res) => {
+  const { status, userId, page, limit } = req.validQuery;
+  const filter = { ...(status ? { status } : {}), ...(userId ? { userId } : {}) };
+
+  const [total, items] = await Promise.all([
+    Message.countDocuments(filter),
+    Message.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate("userId", "name mobile"),
+  ]);
+
+  res.json({
+    success: true,
+    data: {
+      items: items.map((m) => ({
+        ...m.toPublic(),
+        user: m.userId ? { id: m.userId._id.toString(), name: m.userId.name, mobile: m.userId.mobile } : null,
+      })),
+      page,
+      limit,
+      total,
+    },
+  });
+});
+
+// Dashboard numbers.
+router.get("/stats", async (req, res) => {
+  const now = new Date();
+  const dayStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const [users, activeSubs, sessions, last24h, queued, revenue] = await Promise.all([
+    User.aggregate([{ $match: { role: "user" } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
+    Subscription.countDocuments({ status: "active", startAt: { $lte: now }, endAt: { $gt: now } }),
+    WaSession.aggregate([{ $match: { owner: "user" } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
+    Message.aggregate([{ $match: { createdAt: { $gte: dayStart } } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
+    Message.countDocuments({ status: "queued" }),
+    Payment.aggregate([
+      { $match: { status: "paid", paidAt: { $gte: monthStart } } },
+      { $group: { _id: null, total: { $sum: "$amounts.total" }, count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const toMap = (rows) => Object.fromEntries(rows.map((r) => [r._id, r.n]));
+
+  res.json({
+    success: true,
+    data: {
+      users: toMap(users),
+      activeSubscriptions: activeSubs,
+      whatsappSessions: toMap(sessions),
+      messagesLast24h: toMap(last24h),
+      queued,
+      revenueThisMonth: { amount: (revenue[0]?.total || 0) / 100, payments: revenue[0]?.count || 0 },
+    },
+  });
 });
 
 module.exports = router;

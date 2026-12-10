@@ -169,6 +169,18 @@ describe("QR pairing", () => {
     assert.equal(r.body.code, "PAIRING_LOCKED");
   });
 
+  test("WhatsApp closing the QR early: a fresh QR is fetched within the pairing window", async () => {
+    const acc = await paidUser();
+    await request(app).post("/api/whatsapp/session/pair").set(acc.auth).expect(201);
+    const first = last();
+    first.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 408 } } } });
+
+    await waitFor(() => sockets.length === 2 && sockets[1] !== first);
+    assert.equal(await statusOf(acc.user._id), "pairing");
+    scan(last(), acc.user.mobile);
+    await waitFor(async () => (await statusOf(acc.user._id)) === "connected");
+  });
+
   test("registered number connects; credentials are stored encrypted", async () => {
     const acc = await connectedUser();
     const view = await request(app).get("/api/whatsapp/session").set(acc.auth);

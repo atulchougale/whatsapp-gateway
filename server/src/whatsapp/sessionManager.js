@@ -307,6 +307,20 @@ async function onClose(rec, lastDisconnect) {
     return;
   }
 
+  // WhatsApp stops sending QR codes after ~1-2 minutes: while our pairing
+  // window is still open, fetch a fresh set instead of giving up.
+  if (!paired && code !== r.restart && rec.pairing && !rec.stopped) {
+    rec.qr = null;
+    rec.timer = setTimeout(() => {
+      rec.timer = null;
+      if (!rec.stopped && rec.pairing) {
+        connect(rec).catch((err) => logger.error({ err: err.message, session: rec.id }, "WhatsApp QR refresh failed"));
+      }
+    }, 500);
+    rec.timer.unref?.();
+    return;
+  }
+
   // QR shown but never scanned (WhatsApp closes it after a while).
   if (!paired && code !== r.restart) {
     stopRecord(rec);
@@ -606,6 +620,15 @@ async function enforceSubscriptions(now = new Date()) {
   return result;
 }
 
+// The live socket of a user's connected number, or null.
+function socketForUser(userId) {
+  const id = String(userId);
+  for (const rec of records.values()) {
+    if (rec.owner === "user" && rec.userId === id && rec.connected && !rec.stopped && rec.socket) return rec.socket;
+  }
+  return null;
+}
+
 // On shutdown: close sockets, keep saved logins.
 function stopAll() {
   for (const rec of Array.from(records.values())) stopRecord(rec);
@@ -626,5 +649,6 @@ module.exports = {
   stopAll,
   liveRecord,
   sendSystemText,
+  socketForUser,
   _records: records,
 };

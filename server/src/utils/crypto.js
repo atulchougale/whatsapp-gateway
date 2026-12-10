@@ -33,6 +33,20 @@ function decrypt(payload) {
   ]).toString("utf8");
 }
 
+// Same scheme for binary data (queued media): iv(12) | tag(16) | data.
+function encryptBuffer(buf) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", KEY, iv);
+  const data = Buffer.concat([cipher.update(buf), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]);
+}
+
+function decryptBuffer(buf) {
+  const decipher = crypto.createDecipheriv("aes-256-gcm", KEY, buf.subarray(0, 12));
+  decipher.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]);
+}
+
 function sha256(value) {
   return crypto.createHash("sha256").update(String(value)).digest("hex");
 }
@@ -52,4 +66,4 @@ function safeEqual(a, b) {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-module.exports = { encrypt, decrypt, sha256, hmac, randomToken, safeEqual };
+module.exports = { encrypt, decrypt, encryptBuffer, decryptBuffer, sha256, hmac, randomToken, safeEqual };

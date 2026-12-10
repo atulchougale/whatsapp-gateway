@@ -4,6 +4,7 @@ const { connectDB, disconnectDB } = require("./config/db");
 const app = require("./app");
 const subscriptionJobs = require("./jobs/subscriptionJobs");
 const wa = require("./whatsapp/sessionManager");
+const sendWorker = require("./whatsapp/sendWorker");
 
 let server;
 let shuttingDown = false;
@@ -17,6 +18,9 @@ async function start() {
 
   // Reconnect saved WhatsApp logins (paused if the plan has expired).
   wa.restoreAll().catch((err) => logger.error({ err: err.message }, "WhatsApp restore failed"));
+
+  // Sends queued messages with anti-ban pacing.
+  sendWorker.start();
 
   // Hourly: expire ended plans, send expiry reminders, pause/resume WhatsApp.
   subscriptionJobs.start();
@@ -33,6 +37,7 @@ async function shutdown(signal) {
 
   try {
     subscriptionJobs.stop();
+    sendWorker.stop();
     wa.stopAll();
     if (server) {
       await new Promise((resolve) => {

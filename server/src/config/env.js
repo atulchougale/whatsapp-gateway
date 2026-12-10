@@ -56,6 +56,19 @@ const schema = z.object({
   WA_MAX_TOKENS_PER_USER: z.coerce.number().int().positive().max(50).default(5),
   WA_PAUSED_LOGOUT_DAYS: z.coerce.number().int().positive().default(30),
 
+  // Sending / anti-ban (per WhatsApp number)
+  WA_MIN_GAP_MS: z.coerce.number().int().min(0).default(4000),
+  WA_MAX_GAP_MS: z.coerce.number().int().min(0).default(10000),
+  WA_REST_EVERY: z.coerce.number().int().positive().default(20),
+  WA_REST_MIN_MS: z.coerce.number().int().min(0).default(30000),
+  WA_REST_MAX_MS: z.coerce.number().int().min(0).default(90000),
+  WA_TYPING: z.enum(["true", "false"]).default("true"),
+  WA_HOURLY_CAP: z.coerce.number().int().positive().default(150),
+  WA_DAILY_HARD_CAP: z.coerce.number().int().positive().default(1000),
+  WA_NEW_RECIPIENTS_PER_DAY: z.coerce.number().int().positive().default(250),
+  WA_QUEUE_EXPIRE_HOURS: z.coerce.number().int().positive().default(24),
+  MESSAGE_LOG_DAYS: z.coerce.number().int().positive().default(90),
+
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 

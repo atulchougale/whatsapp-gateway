@@ -17,6 +17,7 @@ const razorpayWebhook = require("./modules/webhooks/razorpayWebhook");
 const whatsappRoutes = require("./modules/whatsapp/whatsapp.routes");
 const adminWhatsappRoutes = require("./modules/admin/adminWhatsapp.routes");
 const apiV1Routes = require("./modules/apiV1/v1.routes");
+const messageRoutes = require("./modules/messages/messages.routes");
 
 const app = express();
 
@@ -70,6 +71,7 @@ app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/v1", apiV1Routes);
 app.use("/api", publicRoutes);
 app.use("/api", billingRoutes);
+app.use("/api", messageRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

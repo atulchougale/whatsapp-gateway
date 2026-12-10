@@ -4,9 +4,17 @@ const env = require("../../config/env");
 const AppError = require("../../utils/AppError");
 const { requireApiToken } = require("../../middlewares/apiToken");
 const wa = require("../../whatsapp/sessionManager");
+const { handlers } = require("../messages/messageHandlers");
 
 /*
- /api/v1: public API used with an API token. Sending arrives in M4.
+ /api/v1: public API used with an API token.
+   POST   /messages          {to, text}            -> 202 queued
+   POST   /messages/media    multipart: to, file, caption
+   GET    /messages/:id      status (no content)
+   GET    /messages          list
+   DELETE /messages/:id      cancel while queued
+   GET    /usage             today's usage and limits
+   GET    /status            WhatsApp + plan
 */
 const router = express.Router();
 
@@ -38,5 +46,14 @@ router.get("/status", async (req, res) => {
     },
   });
 });
+
+const h = handlers((req) => ({ user: req.apiUser, subscription: req.subscription, tokenId: req.apiToken._id, source: "api" }));
+
+router.post("/messages", h.sendText);
+router.post("/messages/media", ...h.sendMedia);
+router.get("/messages", h.list);
+router.get("/messages/:id", h.get);
+router.delete("/messages/:id", h.cancel);
+router.get("/usage", h.usage);
 
 module.exports = router;

@@ -12,6 +12,8 @@ const subscriptionSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     planId: { type: mongoose.Schema.Types.ObjectId, ref: "Plan", required: true },
     planSnapshot: { type: mongoose.Schema.Types.Mixed, required: true },
+    // Messages accepted during this period (enforces limits.messagesTotal).
+    messagesUsed: { type: Number, default: 0 },
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true, index: true },
     status: { type: String, enum: ["active", "expired", "cancelled"], default: "active", index: true },
