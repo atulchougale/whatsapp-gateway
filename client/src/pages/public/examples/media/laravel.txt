@@ -1,0 +1,9 @@
+use Illuminate\Support\Facades\Http;
+
+$response = Http::withToken(config('services.msgbridge.token'))
+    ->timeout(60)
+    ->attach('file', file_get_contents(storage_path('app/invoice.pdf')), 'invoice.pdf')
+    ->post(config('services.msgbridge.url') . '/messages/media', [
+        'to'      => '919876543210',
+        'caption' => 'Your invoice',
+    ]);

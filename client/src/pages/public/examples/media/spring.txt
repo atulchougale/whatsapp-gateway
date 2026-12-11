@@ -1,0 +1,16 @@
+// Spring Boot 3.2+ (uses the RestClient from MsgBridgeService)
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+
+var form = new LinkedMultiValueMap<String, Object>();
+form.add("to", "919876543210");
+form.add("caption", "Your invoice");
+form.add("file", new FileSystemResource("invoice.pdf"));
+
+Map<?, ?> result = client.post()
+        .uri("/messages/media")
+        .contentType(MediaType.MULTIPART_FORM_DATA)
+        .body(form)
+        .retrieve()
+        .body(Map.class);

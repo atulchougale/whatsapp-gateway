@@ -1,0 +1,10 @@
+import crypto from "node:crypto";
+
+// Use the raw request body, exactly as received (e.g. express.raw()).
+function verify(rawBody, headers, secret) {
+  const ts = headers["x-webhook-timestamp"];
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // older than 5 min
+  const expected = "sha256=" + crypto.createHmac("sha256", secret).update(ts + "." + rawBody).digest("hex");
+  const given = String(headers["x-webhook-signature"] || "");
+  return given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "react-router";
 import { Alert, Loading } from "../../components/ui";
 import { date } from "../../lib/format";
@@ -59,6 +60,101 @@ function Section({ id, title, children }) {
 
 const BASE = typeof window !== "undefined" ? window.location.origin : "";
 
+
+// Code examples, one file per framework: examples/<section>/<lang>.txt
+const EXAMPLES = import.meta.glob("./examples/*/*.txt", { query: "?raw", import: "default", eager: true });
+
+const LANGS = [
+  ["curl", "cURL"],
+  ["node", "Node.js"],
+  ["express", "Express"],
+  ["nestjs", "NestJS"],
+  ["python", "Python"],
+  ["django", "Django"],
+  ["fastapi", "FastAPI"],
+  ["php", "PHP"],
+  ["laravel", "Laravel"],
+  ["spring", "Java Spring"],
+  ["dotnet", "ASP.NET Core"],
+  ["go", "Go"],
+  ["rails", "Ruby on Rails"],
+];
+
+// For sections without an example in the chosen framework, use its base language.
+const FALLBACK = { express: "node", nestjs: "node", django: "python", fastapi: "python", laravel: "php" };
+
+function example(section, lang) {
+  const get = (l) => EXAMPLES[`./examples/${section}/${l}.txt`];
+  return get(lang) ? [lang, get(lang)] : get(FALLBACK[lang]) ? [FALLBACK[lang], get(FALLBACK[lang])] : null;
+}
+
+function useLang() {
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem("docsLang") || "node";
+    } catch {
+      return "node";
+    }
+  });
+  const choose = (l) => {
+    setLang(l);
+    try {
+      localStorage.setItem("docsLang", l);
+    } catch {
+      /* private mode */
+    }
+  };
+  return [lang, choose];
+}
+
+function CodeTabs({ section, lang, onLang }) {
+  const [copied, setCopied] = useState(false);
+  const available = LANGS.filter(([l]) => EXAMPLES[`./examples/${section}/${l}.txt`]);
+  const found = example(section, lang) || example(section, available[0][0]);
+  const [shown, raw] = found;
+  const code = raw.replaceAll("{{BASE}}", BASE).trimEnd();
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked */
+    }
+  }
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
+      <div className="flex items-start gap-2 border-b border-slate-700/70 px-2 py-1.5">
+        <div className="flex flex-1 flex-wrap gap-1" role="tablist">
+          {available.map(([l, label]) => (
+            <button
+              key={l}
+              type="button"
+              role="tab"
+              aria-selected={l === shown}
+              onClick={() => onLang(l)}
+              className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${l === shown ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={copy} className="shrink-0 rounded px-2 py-1 text-xs text-slate-300 hover:bg-slate-700">
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      {shown !== lang && FALLBACK[lang] === shown && (
+        <p className="border-b border-slate-700/70 px-4 py-1.5 text-xs text-slate-400">
+          Showing {LANGS.find(([l]) => l === shown)[1]}: it works the same in {LANGS.find(([l]) => l === lang)[1]}.
+        </p>
+      )}
+      <pre className="overflow-x-auto p-4 text-sm leading-6 text-slate-100"><code>{code}</code></pre>
+    </div>
+  );
+}
+
 const EVENTS = [
   ["message.sent", "The message was handed to WhatsApp."],
   ["message.failed", "The message could not be sent (see error.code)."],
@@ -81,11 +177,12 @@ const ERRORS = [
 ];
 
 export function Docs() {
+  const [lang, setLang] = useLang();
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[200px_1fr]">
       <nav className="hidden text-sm lg:block">
         <div className="sticky top-6 space-y-2">
-          {[["auth", "Authentication"], ["send", "Send text"], ["media", "Send media"], ["status", "Message status"], ["usage", "Usage & status"], ["webhooks", "Webhooks"], ["errors", "Errors"], ["limits", "Limits & good practice"]].map(([id, t]) => (
+          {[["auth", "Authentication"], ["quickstart", "Quick start"], ["send", "Send text"], ["media", "Send media"], ["status", "Message status"], ["usage", "Usage & status"], ["webhooks", "Webhooks"], ["errors", "Errors"], ["limits", "Limits & good practice"]].map(([id, t]) => (
             <a key={id} href={`#${id}`} className="block text-slate-600 hover:text-brand-700">{t}</a>
           ))}
         </div>
@@ -108,15 +205,20 @@ export function Docs() {
           <p className="text-sm text-slate-500">Keep tokens on your server. Anyone with a token can send messages from your number.</p>
         </Section>
 
+        <Section id="quickstart" title="Quick start">
+          <ol className="list-decimal space-y-1.5 pl-5 text-slate-600">
+            <li>Sign up, pick a plan and link your WhatsApp number by scanning the QR code in the dashboard.</li>
+            <li>Create an API token under <b>API tokens</b> and store it on your server as <code>MSGBRIDGE_TOKEN</code>.</li>
+            <li>Call the API from your backend with the token. Pick your framework below; the choice is used across this page.</li>
+          </ol>
+          <p className="text-sm text-slate-500">Never call the API from a browser or mobile app: the token would be visible to anyone.</p>
+        </Section>
+
         <Section id="send" title="Send a text message">
-          <Code>{`curl -X POST ${BASE}/api/v1/messages \\
-  -H "Authorization: Bearer wgk_your_token" \\
-  -H "Content-Type: application/json" \\
-  -H "Idempotency-Key: order-1234-otp" \\
-  -d '{"to": "919876543210", "text": "Your OTP is 482913"}'`}</Code>
+          <CodeTabs section="send" lang={lang} onLang={setLang} />
           <p className="text-slate-600">
-            <b>to</b>: number with country code (10-digit Indian numbers are accepted too). <b>Idempotency-Key</b> (optional): repeat a request
-            with the same key and it is accepted only once, so retries never send duplicates.
+            <b>to</b>: number with country code (10-digit Indian numbers are accepted too). <b>Idempotency-Key</b> (optional header): repeat a
+            request with the same key and it is accepted only once, so retries never send duplicates.
           </p>
           <Code>{`HTTP/1.1 202 Accepted
 {
@@ -124,22 +226,11 @@ export function Docs() {
   "message": "Message queued for sending.",
   "data": { "message": { "id": "665f…", "to": "919876543210", "type": "text", "status": "queued", … } }
 }`}</Code>
-          <p className="text-sm font-medium text-slate-700">Node.js</p>
-          <Code>{`const res = await fetch("${BASE}/api/v1/messages", {
-  method: "POST",
-  headers: { Authorization: \`Bearer \${process.env.MSGBRIDGE_TOKEN}\`, "Content-Type": "application/json" },
-  body: JSON.stringify({ to: "919876543210", text: "Hello!" }),
-});
-const { data } = await res.json();`}</Code>
         </Section>
 
         <Section id="media" title="Send an image, video, audio or document">
           <p className="text-slate-600">Multipart form with fields <b>to</b>, <b>file</b> and optional <b>caption</b>. Needs a plan that includes media.</p>
-          <Code>{`curl -X POST ${BASE}/api/v1/messages/media \\
-  -H "Authorization: Bearer wgk_your_token" \\
-  -F "to=919876543210" \\
-  -F "caption=Your invoice" \\
-  -F "file=@invoice.pdf"`}</Code>
+          <CodeTabs section="media" lang={lang} onLang={setLang} />
           <p className="text-sm text-slate-500">The file type is detected from its content. Supported: JPG, PNG, WEBP, MP4, MP3, OGG, PDF, DOCX, XLSX, PPTX.</p>
         </Section>
 
@@ -179,17 +270,12 @@ X-Webhook-Signature: sha256=5f2c…
               </tbody>
             </table>
           </div>
-          <p className="font-medium text-slate-700">Verify the signature (Node.js)</p>
-          <Code>{`import crypto from "node:crypto";
-
-// Use the raw request body, exactly as received.
-function verify(rawBody, headers, secret) {
-  const ts = headers["x-webhook-timestamp"];
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // older than 5 min
-  const expected = "sha256=" + crypto.createHmac("sha256", secret).update(\`\${ts}.\${rawBody}\`).digest("hex");
-  const given = String(headers["x-webhook-signature"] || "");
-  return given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-}`}</Code>
+          <p className="font-medium text-slate-700">Verify the signature</p>
+          <p className="text-sm text-slate-600">
+            <code>X-Webhook-Signature</code> is <code>sha256=</code> + HMAC-SHA256 of <code>{"<timestamp>.<raw body>"}</code> with your webhook secret.
+            Check it before trusting the request.
+          </p>
+          <CodeTabs section="verify" lang={lang} onLang={setLang} />
           <p className="text-sm text-slate-500">Reply with any 2xx within 10 seconds. After 20 failures in a row the webhook is switched off. You can switch it back on in the dashboard.</p>
         </Section>
 

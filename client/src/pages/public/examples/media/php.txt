@@ -1,0 +1,15 @@
+<?php
+$ch = curl_init("{{BASE}}/api/v1/messages/media");
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT => 60,
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer " . getenv("MSGBRIDGE_TOKEN")],
+    CURLOPT_POSTFIELDS => [
+        "to"      => "919876543210",
+        "caption" => "Your invoice",
+        "file"    => new CURLFile("invoice.pdf"),
+    ],
+]);
+$body = json_decode(curl_exec($ch), true);
+curl_close($ch);

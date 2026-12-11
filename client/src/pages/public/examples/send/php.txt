@@ -1,0 +1,27 @@
+<?php
+// Plain PHP with cURL
+function sendWhatsApp(string $to, string $text): array
+{
+    $ch = curl_init("{{BASE}}/api/v1/messages");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => [
+            "Authorization: Bearer " . getenv("MSGBRIDGE_TOKEN"),
+            "Content-Type: application/json",
+        ],
+        CURLOPT_POSTFIELDS => json_encode(["to" => $to, "text" => $text]),
+    ]);
+    $body = json_decode(curl_exec($ch), true);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($status >= 400) {
+        throw new RuntimeException($body["code"] . ": " . $body["message"]);
+    }
+    return $body["data"]["message"];
+}
+
+$msg = sendWhatsApp("919876543210", "Your OTP is 482913");
+echo $msg["id"];

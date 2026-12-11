@@ -1,0 +1,19 @@
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+// rawBody: @RequestBody byte[] body; ts / signature: @RequestHeader values
+public static boolean verify(byte[] rawBody, String ts, String signature, String secret) throws Exception {
+    if (ts == null || !ts.matches("\\d+")
+            || Math.abs(System.currentTimeMillis() / 1000 - Long.parseLong(ts)) > 300) {
+        return false; // older than 5 min
+    }
+    Mac mac = Mac.getInstance("HmacSHA256");
+    mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+    mac.update((ts + ".").getBytes(StandardCharsets.UTF_8));
+    String expected = "sha256=" + HexFormat.of().formatHex(mac.doFinal(rawBody));
+    return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+            (signature == null ? "" : signature).getBytes(StandardCharsets.UTF_8));
+}

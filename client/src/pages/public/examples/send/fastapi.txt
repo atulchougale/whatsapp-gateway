@@ -1,0 +1,27 @@
+# FastAPI with httpx (pip install fastapi httpx)
+import os
+
+import httpx
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+client = httpx.AsyncClient(
+    base_url="{{BASE}}/api/v1",
+    headers={"Authorization": f"Bearer {os.environ['MSGBRIDGE_TOKEN']}"},
+    timeout=15,
+)
+
+
+class Notify(BaseModel):
+    to: str
+    text: str
+
+
+@app.post("/notify")
+async def notify(payload: Notify):
+    r = await client.post("/messages", json=payload.model_dump())
+    body = r.json()
+    if r.is_error:
+        raise HTTPException(502, f"{body['code']}: {body['message']}")
+    return {"message_id": body["data"]["message"]["id"]}

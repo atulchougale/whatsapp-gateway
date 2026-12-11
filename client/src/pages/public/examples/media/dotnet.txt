@@ -1,0 +1,8 @@
+// .NET 8 (http = the "msgbridge" HttpClient)
+using var form = new MultipartFormDataContent();
+form.Add(new StringContent("919876543210"), "to");
+form.Add(new StringContent("Your invoice"), "caption");
+form.Add(new ByteArrayContent(await File.ReadAllBytesAsync("invoice.pdf")), "file", "invoice.pdf");
+
+var res = await http.PostAsync("messages/media", form);
+Console.WriteLine($"{(int)res.StatusCode} {await res.Content.ReadAsStringAsync()}");

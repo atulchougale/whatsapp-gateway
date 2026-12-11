@@ -1,0 +1,15 @@
+// Go (add "mime/multipart" and "io" to the imports)
+var buf bytes.Buffer
+w := multipart.NewWriter(&buf)
+w.WriteField("to", "919876543210")
+w.WriteField("caption", "Your invoice")
+part, _ := w.CreateFormFile("file", "invoice.pdf")
+f, _ := os.Open("invoice.pdf")
+io.Copy(part, f)
+f.Close()
+w.Close()
+
+req, _ := http.NewRequest("POST", "{{BASE}}/api/v1/messages/media", &buf)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("MSGBRIDGE_TOKEN"))
+req.Header.Set("Content-Type", w.FormDataContentType())
+res, err := client.Do(req)

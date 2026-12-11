@@ -1,0 +1,17 @@
+<?php
+function verifyWebhook(string $rawBody, string $ts, string $signature, string $secret): bool
+{
+    if (!ctype_digit($ts) || abs(time() - (int) $ts) > 300) { // older than 5 min
+        return false;
+    }
+    $expected = 'sha256=' . hash_hmac('sha256', $ts . '.' . $rawBody, $secret);
+    return hash_equals($expected, $signature);
+}
+
+// Plain PHP
+$ok = verifyWebhook(file_get_contents('php://input'),
+    $_SERVER['HTTP_X_WEBHOOK_TIMESTAMP'] ?? '', $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '', $secret);
+
+// Laravel
+$ok = verifyWebhook($request->getContent(),
+    (string) $request->header('X-Webhook-Timestamp'), (string) $request->header('X-Webhook-Signature'), $secret);

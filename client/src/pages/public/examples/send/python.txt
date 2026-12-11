@@ -1,0 +1,23 @@
+# Python 3 with requests (pip install requests)
+import os
+import requests
+
+BASE = "{{BASE}}/api/v1"
+TOKEN = os.environ["MSGBRIDGE_TOKEN"]
+
+
+def send_whatsapp(to: str, text: str) -> dict:
+    r = requests.post(
+        f"{BASE}/messages",
+        headers={"Authorization": f"Bearer {TOKEN}"},
+        json={"to": to, "text": text},
+        timeout=15,
+    )
+    body = r.json()
+    if not r.ok:
+        raise RuntimeError(f"{body['code']}: {body['message']}")
+    return body["data"]["message"]  # {"id": ..., "status": "queued", ...}
+
+
+msg = send_whatsapp("919876543210", "Your OTP is 482913")
+print(msg["id"], msg["status"])

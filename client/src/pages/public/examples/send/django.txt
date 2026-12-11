@@ -1,0 +1,33 @@
+# settings.py
+import os
+MSGBRIDGE_TOKEN = os.environ["MSGBRIDGE_TOKEN"]
+
+# notifications.py
+import requests
+from django.conf import settings
+
+
+def send_whatsapp(to, text, idempotency_key=None):
+    headers = {"Authorization": f"Bearer {settings.MSGBRIDGE_TOKEN}"}
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+    r = requests.post(
+        "{{BASE}}/api/v1/messages",
+        headers=headers,
+        json={"to": to, "text": text},
+        timeout=15,
+    )
+    body = r.json()
+    if not r.ok:
+        raise RuntimeError(f"{body['code']}: {body['message']}")
+    return body["data"]["message"]
+
+# views.py
+from django.http import JsonResponse
+from .notifications import send_whatsapp
+
+
+def confirm_order(request, order_id):
+    msg = send_whatsapp("919876543210", f"Order {order_id} is confirmed.",
+                        idempotency_key=f"order-{order_id}-confirm")
+    return JsonResponse({"message_id": msg["id"]})

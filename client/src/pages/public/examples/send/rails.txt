@@ -1,0 +1,25 @@
+# Ruby on Rails - app/services/msg_bridge.rb
+require "net/http"
+require "json"
+
+class MsgBridge
+  URL = URI("{{BASE}}/api/v1/messages")
+
+  def self.send_text(to, text)
+    req = Net::HTTP::Post.new(URL)
+    req["Authorization"] = "Bearer #{ENV.fetch('MSGBRIDGE_TOKEN')}"
+    req["Content-Type"] = "application/json"
+    req.body = { to: to, text: text }.to_json
+
+    res = Net::HTTP.start(URL.host, URL.port, use_ssl: URL.scheme == "https", read_timeout: 15) do |http|
+      http.request(req)
+    end
+    body = JSON.parse(res.body)
+    raise "#{body['code']}: #{body['message']}" unless res.is_a?(Net::HTTPSuccess)
+
+    body.dig("data", "message")
+  end
+end
+
+# In a controller or job:
+# MsgBridge.send_text("919876543210", "Your OTP is 482913")

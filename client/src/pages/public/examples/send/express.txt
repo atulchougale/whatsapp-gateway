@@ -1,0 +1,30 @@
+// Express: send a WhatsApp message when an order is confirmed.
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+app.post("/orders/:id/confirm", async (req, res, next) => {
+  try {
+    const r = await fetch("{{BASE}}/api/v1/messages", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.MSGBRIDGE_TOKEN,
+        "Content-Type": "application/json",
+        // Same key again = accepted only once, so retries never send twice.
+        "Idempotency-Key": "order-" + req.params.id + "-confirm",
+      },
+      body: JSON.stringify({
+        to: req.body.mobile,
+        text: "Your order " + req.params.id + " is confirmed.",
+      }),
+    });
+    const body = await r.json();
+    if (!r.ok) return res.status(502).json({ error: body.code, message: body.message });
+    res.json({ messageId: body.data.message.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.listen(3000);

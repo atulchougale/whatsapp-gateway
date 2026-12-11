@@ -1,0 +1,32 @@
+// ASP.NET Core (.NET 8) - Program.cs
+// Token: dotnet user-secrets set "MsgBridge:Token" "wgk_..."  (or env var MsgBridge__Token)
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHttpClient("msgbridge", c =>
+{
+    c.BaseAddress = new Uri("{{BASE}}/api/v1/");
+    c.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", builder.Configuration["MsgBridge:Token"]);
+    c.Timeout = TimeSpan.FromSeconds(15);
+});
+
+var app = builder.Build();
+
+app.MapPost("/notify", async (IHttpClientFactory factory) =>
+{
+    var http = factory.CreateClient("msgbridge");
+    var res = await http.PostAsJsonAsync("messages",
+        new { to = "919876543210", text = "Your OTP is 482913" });
+    var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+
+    if (!res.IsSuccessStatusCode)
+        return Results.Problem($"{body.GetProperty("code")}: {body.GetProperty("message")}", statusCode: 502);
+
+    var id = body.GetProperty("data").GetProperty("message").GetProperty("id").GetString();
+    return Results.Ok(new { messageId = id });
+});
+
+app.Run();

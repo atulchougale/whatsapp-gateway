@@ -1,0 +1,14 @@
+// Node.js 18+
+import { readFile } from "node:fs/promises";
+
+const form = new FormData();
+form.append("to", "919876543210");
+form.append("caption", "Your invoice");
+form.append("file", new Blob([await readFile("invoice.pdf")]), "invoice.pdf");
+
+const res = await fetch("{{BASE}}/api/v1/messages/media", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + process.env.MSGBRIDGE_TOKEN },
+  body: form, // do not set Content-Type yourself: fetch adds the boundary
+});
+console.log(res.status, await res.json());

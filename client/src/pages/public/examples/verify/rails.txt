@@ -1,0 +1,10 @@
+require "openssl"
+
+# In a controller: verify(request.raw_post, request.headers, ENV.fetch("MSGBRIDGE_WEBHOOK_SECRET"))
+def verify(raw_body, headers, secret)
+  ts = headers["X-Webhook-Timestamp"].to_s
+  return false unless ts.match?(/\A\d+\z/) && (Time.now.to_i - ts.to_i).abs <= 300 # older than 5 min
+
+  expected = "sha256=" + OpenSSL::HMAC.hexdigest("SHA256", secret, "#{ts}.#{raw_body}")
+  ActiveSupport::SecurityUtils.secure_compare(expected, headers["X-Webhook-Signature"].to_s)
+end

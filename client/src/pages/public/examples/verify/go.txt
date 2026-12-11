@@ -1,0 +1,20 @@
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"strconv"
+	"time"
+)
+
+// rawBody: io.ReadAll(r.Body); ts / signature: r.Header.Get(...)
+func verify(rawBody []byte, ts, signature, secret string) bool {
+	t, err := strconv.ParseInt(ts, 10, 64)
+	if err != nil || time.Now().Unix()-t > 300 || t-time.Now().Unix() > 300 {
+		return false // older than 5 min
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(ts + "."))
+	mac.Write(rawBody)
+	expected := "sha256=" + hex.EncodeToString(mac.Sum(nil))
+	return hmac.Equal([]byte(expected), []byte(signature))
+}

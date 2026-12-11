@@ -1,0 +1,25 @@
+// NestJS: msgbridge.service.ts (add it to your module's providers)
+import { BadGatewayException, Injectable } from "@nestjs/common";
+
+@Injectable()
+export class MsgBridgeService {
+  private readonly base = "{{BASE}}/api/v1";
+
+  async sendText(to: string, text: string) {
+    const res = await fetch(this.base + "/messages", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.MSGBRIDGE_TOKEN,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ to, text }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new BadGatewayException(body.code + ": " + body.message);
+    return body.data.message as { id: string; status: string };
+  }
+}
+
+// In a controller or another service:
+// constructor(private readonly msgbridge: MsgBridgeService) {}
+// await this.msgbridge.sendText("919876543210", "Your OTP is 482913");

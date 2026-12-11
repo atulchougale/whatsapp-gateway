@@ -1,0 +1,5 @@
+curl -X POST {{BASE}}/api/v1/messages \
+  -H "Authorization: Bearer wgk_your_token" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: order-1234-otp" \
+  -d '{"to": "919876543210", "text": "Your OTP is 482913"}'

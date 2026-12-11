@@ -1,0 +1,15 @@
+import hashlib
+import hmac
+import time
+
+
+def verify(raw_body: bytes, headers, secret: str) -> bool:
+    ts = headers.get("X-Webhook-Timestamp", "")
+    if not ts.isdigit() or abs(time.time() - int(ts)) > 300:  # older than 5 min
+        return False
+    expected = "sha256=" + hmac.new(secret.encode(), ts.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, headers.get("X-Webhook-Signature", ""))
+
+# Flask:   verify(request.get_data(), request.headers, SECRET)
+# Django:  verify(request.body, request.headers, SECRET)
+# FastAPI: verify(await request.body(), request.headers, SECRET)

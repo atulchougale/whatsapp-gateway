@@ -1,0 +1,34 @@
+// Spring Boot 3.2+ (RestClient)
+// application.properties:
+//   msgbridge.base-url={{BASE}}/api/v1
+//   msgbridge.token=${MSGBRIDGE_TOKEN}
+
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class MsgBridgeService {
+
+    private final RestClient client;
+
+    public MsgBridgeService(@Value("${msgbridge.base-url}") String baseUrl,
+                            @Value("${msgbridge.token}") String token) {
+        this.client = RestClient.builder()
+                .baseUrl(baseUrl)
+                .defaultHeader("Authorization", "Bearer " + token)
+                .build();
+    }
+
+    // 4xx/5xx throw RestClientResponseException; its body has "code" and "message".
+    public Map<?, ?> sendText(String to, String text) {
+        return client.post()
+                .uri("/messages")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("to", to, "text", text))
+                .retrieve()
+                .body(Map.class);
+    }
+}

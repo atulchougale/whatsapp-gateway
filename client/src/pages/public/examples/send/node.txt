@@ -1,0 +1,20 @@
+// Node.js 18+ (built-in fetch). Keep the token in an environment variable.
+const BASE = "{{BASE}}/api/v1";
+const TOKEN = process.env.MSGBRIDGE_TOKEN;
+
+async function sendWhatsApp(to, text) {
+  const res = await fetch(BASE + "/messages", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + TOKEN,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ to, text }),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.code + ": " + body.message);
+  return body.data.message; // { id, status: "queued", ... }
+}
+
+const msg = await sendWhatsApp("919876543210", "Your OTP is 482913");
+console.log(msg.id, msg.status);

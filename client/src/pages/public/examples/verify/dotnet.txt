@@ -1,0 +1,15 @@
+using System.Security.Cryptography;
+using System.Text;
+
+// rawBody: read Request.Body into a byte[] before parsing it
+static bool Verify(byte[] rawBody, string? ts, string? signature, string secret)
+{
+    if (!long.TryParse(ts, out var t) || Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - t) > 300)
+        return false; // older than 5 min
+
+    using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+    var data = Encoding.UTF8.GetBytes(ts + ".").Concat(rawBody).ToArray();
+    var expected = "sha256=" + Convert.ToHexString(hmac.ComputeHash(data)).ToLowerInvariant();
+    return CryptographicOperations.FixedTimeEquals(
+        Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(signature ?? ""));
+}

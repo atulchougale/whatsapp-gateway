@@ -1,0 +1,11 @@
+require "net/http"
+
+uri = URI("{{BASE}}/api/v1/messages/media")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch('MSGBRIDGE_TOKEN')}"
+req.set_form(
+  [["to", "919876543210"], ["caption", "Your invoice"], ["file", File.open("invoice.pdf")]],
+  "multipart/form-data"
+)
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") { |http| http.request(req) }
+puts res.code, res.body

@@ -1,0 +1,26 @@
+// .env
+MSGBRIDGE_URL={{BASE}}/api/v1
+MSGBRIDGE_TOKEN=wgk_your_token
+
+// config/services.php
+'msgbridge' => [
+    'url'   => env('MSGBRIDGE_URL'),
+    'token' => env('MSGBRIDGE_TOKEN'),
+],
+
+// In a controller, job or listener
+use Illuminate\Support\Facades\Http;
+
+$response = Http::withToken(config('services.msgbridge.token'))
+    ->timeout(15)
+    ->withHeaders(['Idempotency-Key' => "order-{$order->id}-confirm"])
+    ->post(config('services.msgbridge.url') . '/messages', [
+        'to'   => '919876543210',
+        'text' => "Your order {$order->id} is confirmed.",
+    ]);
+
+if ($response->failed()) {
+    throw new \RuntimeException($response->json('code') . ': ' . $response->json('message'));
+}
+
+$messageId = $response->json('data.message.id');

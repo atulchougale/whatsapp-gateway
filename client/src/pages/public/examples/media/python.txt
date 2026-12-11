@@ -1,0 +1,12 @@
+import os
+import requests
+
+with open("invoice.pdf", "rb") as f:
+    r = requests.post(
+        "{{BASE}}/api/v1/messages/media",
+        headers={"Authorization": f"Bearer {os.environ['MSGBRIDGE_TOKEN']}"},
+        data={"to": "919876543210", "caption": "Your invoice"},
+        files={"file": ("invoice.pdf", f)},
+        timeout=60,
+    )
+print(r.status_code, r.json())

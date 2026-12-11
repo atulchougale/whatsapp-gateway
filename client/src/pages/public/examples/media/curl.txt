@@ -1,0 +1,5 @@
+curl -X POST {{BASE}}/api/v1/messages/media \
+  -H "Authorization: Bearer wgk_your_token" \
+  -F "to=919876543210" \
+  -F "caption=Your invoice" \
+  -F "file=@invoice.pdf"
