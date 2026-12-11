@@ -22,9 +22,8 @@ function errorHandler(err, req, res, next) {
   }
 
   if (err instanceof AppError) {
-    if (err.statusCode >= 500) {
-      logger.error({ err, path: req.path }, err.message);
-    }
+    // The request logger writes this into the API call's log line.
+    res.locals.error = { code: err.code, message: err.message, details: err.details, ...(err.statusCode >= 500 ? { err } : {}) };
 
     return res.status(err.statusCode).json({
       success: false,
@@ -34,8 +33,12 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  // Unknown error: log everything, tell the client nothing.
-  logger.error({ err, path: req.path, method: req.method }, "Unhandled error");
+  // Unknown error: log everything (with the stack), tell the client nothing.
+  res.locals.error = { code: "INTERNAL_ERROR", message: err?.message || String(err), err };
+  if (res.headersSent) {
+    logger.error({ err, path: req.path, method: req.method }, "Error after the response was sent");
+    return undefined;
+  }
 
   return res.status(500).json({
     success: false,

@@ -8,6 +8,7 @@ const cookieParser = require("cookie-parser");
 const env = require("./config/env");
 const { apiLimiter } = require("./middlewares/rateLimit");
 const noOperators = require("./middlewares/noOperators");
+const requestLogger = require("./middlewares/requestLogger");
 const { notFound, errorHandler } = require("./middlewares/errorHandler");
 
 const authRoutes = require("./modules/auth/auth.routes");
@@ -73,6 +74,9 @@ app.use(
     maxAge: 600,
   }),
 );
+
+// One log line per API call (user, API, status, time, error).
+app.use(requestLogger);
 
 // Webhooks need the raw body for signature checks: before express.json().
 app.use("/api/webhooks", razorpayWebhook);

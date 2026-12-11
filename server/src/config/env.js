@@ -81,6 +81,14 @@ const schema = z.object({
   MESSAGE_LOG_DAYS: z.coerce.number().int().positive().default(90),
 
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  // Day-wise log files (logs/YYYY-MM-DD.log). Default: on, except in production
+  // (hosts like Render keep only the console and have no lasting disk).
+  LOG_TO_FILE: z.enum(["true", "false"]).optional(),
+  LOG_DIR: z.string().trim().optional(),
+  LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  // What still reaches the terminal. Default: only fatal errors when logging
+  // to files, everything (LOG_LEVEL) otherwise.
+  LOG_CONSOLE_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
 });
 
 const parsed = schema.safeParse(process.env);
