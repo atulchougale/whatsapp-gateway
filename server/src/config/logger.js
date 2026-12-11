@@ -1,12 +1,12 @@
 const path = require("path");
 const pino = require("pino");
 const env = require("./env");
-const { dailyFileStream } = require("./dailyFileStream");
+const { dailyFileStream, format } = require("./dailyFileStream");
 
 /*
- Logs go to day-wise files (logs/YYYY-MM-DD.log at the project root) and,
- for fatal errors only, to the terminal. In production (Render) they go to
- the console, which the host keeps. See LOG_* in .env.example.
+ Logs go to the terminal and to day-wise files (logs/YYYY-MM-DD.log at the
+ project root), both as readable lines. In production (Render) they go only
+ to the console as JSON, which the host keeps. See LOG_* in .env.example.
 
  Secrets never reach the logs: these paths are replaced with [REDACTED]
  wherever they appear in a logged object.
@@ -37,7 +37,7 @@ const redact = {
 
 const toFile = env.isTest ? false : (env.LOG_TO_FILE ?? (env.isProd ? "false" : "true")) === "true";
 const logDir = path.resolve(env.LOG_DIR || path.join(__dirname, "..", "..", "..", "logs"));
-const consoleLevel = env.LOG_CONSOLE_LEVEL || (toFile ? "fatal" : env.LOG_LEVEL);
+const consoleLevel = env.LOG_CONSOLE_LEVEL || env.LOG_LEVEL;
 
 function build() {
   if (env.isTest) return pino({ level: "silent" });
@@ -47,7 +47,9 @@ function build() {
     streams.push({ level: env.LOG_LEVEL, stream: dailyFileStream({ dir: logDir, retentionDays: env.LOG_RETENTION_DAYS }) });
   }
   if (consoleLevel !== "silent") {
-    streams.push({ level: consoleLevel, stream: pino.destination({ fd: 1, sync: true }) });
+    // Readable lines in development; JSON in production (log services parse it).
+    const stream = env.isProd ? pino.destination({ fd: 1, sync: true }) : { write: (line) => process.stdout.write(format(line)) };
+    streams.push({ level: consoleLevel, stream });
   }
   if (!streams.length) return pino({ level: "silent" });
 

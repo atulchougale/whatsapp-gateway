@@ -15,8 +15,7 @@ async function start() {
 
   server = app.listen(env.PORT, () => {
     logger.info(`${env.APP_NAME} API listening on port ${env.PORT} (${env.NODE_ENV})`);
-    // Logs go to files: one short line in the terminal so you know it is up.
-    if (logger.toFile) console.log(`${env.APP_NAME} API on http://localhost:${env.PORT} - logs in ${logger.logDir}`);
+    if (logger.toFile) logger.info(`Logs are also saved in ${logger.logDir}`);
   });
 
   if (env.isProd && env.RAZORPAY_KEY_ID.startsWith("rzp_test_")) {
